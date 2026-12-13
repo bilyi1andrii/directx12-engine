@@ -147,6 +147,14 @@ namespace ui {
             }
             ImGui::Checkbox("VSync (V)", &settings.vsync);
 
+            constexpr std::array<const char *, 2> kLightingModels{"PBR", "Blinn-Phong"};
+            static_assert(kLightingModels.size() == std::to_underlying(render::LightingModel::Count));
+            int lightingModel = static_cast<int>(settings.lightingModel);
+            if (ImGui::Combo("Lighting", &lightingModel, kLightingModels.data(),
+                             static_cast<int>(kLightingModels.size()))) {
+                settings.lightingModel = static_cast<render::LightingModel>(lightingModel);
+            }
+
             constexpr std::array<const char *, 4> kTonemappers{"None", "Reinhard", "ACES", "Uncharted 2"};
             static_assert(kTonemappers.size() == std::to_underlying(render::Tonemapper::Count));
             int tonemapper = static_cast<int>(settings.tonemapper);

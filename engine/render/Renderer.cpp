@@ -160,6 +160,7 @@ namespace render {
                                  .transparentObjects = m_transparentObjects,
                                  .shadow =
                                      MakeShadowView(lights.environment.directional.direction, lights.shadowBounds),
+                                 .lightingModel = m_settings.lightingModel,
                                  .tonemapper = m_settings.tonemapper,
                                  .exposureEv = m_settings.exposureEv,
                                  .ui = ui};

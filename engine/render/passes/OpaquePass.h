@@ -34,21 +34,26 @@ namespace render {
         struct PipelineKey {
             VertexFormat format = VertexFormat::Mesh;
             Shading shading = Shading::Lit;
+            LightingModel lighting = LightingModel::Pbr;
             bool doubleSided = false;
             bool alphaTest = false;
 
-            // flattened 4D index
+            // flattened 5D index
             [[nodiscard]] constexpr uint32_t Index() const noexcept {
                 const uint32_t formatAndShading =
                     std::to_underlying(format) * uint32_t{std::to_underlying(Shading::Count)} +
                     std::to_underlying(shading);
-                return (formatAndShading * 2 + (doubleSided ? 1 : 0)) * 2 + (alphaTest ? 1 : 0);
+                const uint32_t withLighting = formatAndShading * uint32_t{std::to_underlying(LightingModel::Count)} +
+                                              std::to_underlying(lighting);
+                return (withLighting * 2 + (doubleSided ? 1 : 0)) * 2 + (alphaTest ? 1 : 0);
             }
         };
-        static constexpr size_t kPipelineKeyCount =
-            size_t{std::to_underlying(VertexFormat::Count)} * std::to_underlying(Shading::Count) * 2 * 2;
+        static constexpr size_t kPipelineKeyCount = size_t{std::to_underlying(VertexFormat::Count)} *
+                                                    std::to_underlying(Shading::Count) *
+                                                    std::to_underlying(LightingModel::Count) * 2 * 2;
 
-        [[nodiscard]] rhi::PipelineHandle PipelineFor(VertexFormat format, const MaterialInfo &material) const;
+        [[nodiscard]] rhi::PipelineHandle PipelineFor(VertexFormat format, const MaterialInfo &material,
+                                                      LightingModel lighting) const;
 
         const rhi::PipelineCache &m_pipelines;
         std::array<rhi::PipelineHandle, kPipelineKeyCount> m_pipelinesByKey;

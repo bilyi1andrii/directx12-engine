@@ -42,8 +42,9 @@ namespace ui {
             ImGui::SeparatorText("Ambient and specular");
             ImGui::ColorEdit3("Ambient colour", &environment.ambientColor.x);
             ImGui::SliderFloat("Ambient strength", &environment.ambientStrength, 0.0f, 1.0f, "%.2f");
-            ImGui::ColorEdit3("Specular colour", &environment.specularColor.x);
-            ImGui::SliderFloat("Shininess", &environment.shininess, 1.0f, 512.0f, "%.0f", ImGuiSliderFlags_Logarithmic);
+            ImGui::ColorEdit3("Specular colour (Blinn-Phong)", &environment.specularColor.x);
+            ImGui::SliderFloat("Shininess (Blinn-Phong)", &environment.shininess, 1.0f, 512.0f, "%.0f",
+                               ImGuiSliderFlags_Logarithmic);
 
             ImGui::SeparatorText("Directional light");
             render::DirectionalLight &directional = environment.directional;
