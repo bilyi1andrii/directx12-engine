@@ -39,6 +39,7 @@ namespace sandbox {
         [[nodiscard]] apps::GridMode Mode() const noexcept { return m_mode; }
         [[nodiscard]] uint32_t Count() const noexcept { return m_count; }
         [[nodiscard]] std::string Describe() const;
+        [[nodiscard]] float FarEdgeZ() const noexcept;
 
         [[nodiscard]] std::span<const render::StaticListHandle> StaticLists() const noexcept;
 

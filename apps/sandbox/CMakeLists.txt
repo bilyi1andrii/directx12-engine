@@ -24,6 +24,8 @@ add_executable(sandbox
         SandboxGrid.h
         SandboxLights.cpp
         SandboxLights.h
+        SandboxMaterialWall.cpp
+        SandboxMaterialWall.h
         SandboxModels.cpp
         SandboxModels.h
         SandboxOptions.cpp

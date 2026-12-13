@@ -6,6 +6,7 @@
 
 #include <DirectXMath.h>
 
+#include "assets/Primitives.h"
 #include "core/File.h"
 #include "core/Log.h"
 #include "core/Timer.h"
@@ -71,6 +72,10 @@ namespace sandbox {
 
     std::string SandboxGrid::Describe() const {
         return std::format("grid {} x {}, {}", m_side, m_side, apps::ToString(m_mode));
+    }
+
+    float SandboxGrid::FarEdgeZ() const noexcept {
+        return 0.5f * static_cast<float>(m_side - 1) * apps::kGridSpacing + assets::kCubeBounds.max.z;
     }
 
     std::span<const render::StaticListHandle> SandboxGrid::StaticLists() const noexcept {
