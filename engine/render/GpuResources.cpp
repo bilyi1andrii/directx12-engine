@@ -20,8 +20,21 @@
 #include "rhi/CommandQueue.h"
 #include "rhi/FrameContext.h"
 #include "rhi/UploadContext.h"
+#include "rhi/UploadRing.h"
+
+#include "common/shared_types.hlsli"
 
 namespace render {
+    namespace {
+        [[nodiscard]] gpu::MaterialData PackMaterial(const MaterialInfo &material) {
+            const auto &[red, green, blue, alpha] = material.baseColor;
+            return {.baseColor = {red, green, blue, alpha},
+                    .albedoIndex = material.albedo.index,
+                    .opacityMapIndex = material.opacityMap.index,
+                    .alphaCutoff = material.alphaCutoff};
+        }
+    } // namespace
+
     GpuResources::GpuResources(rhi::NativeDevice *device, rhi::Allocator &allocator, rhi::UploadContext &upload,
                                rhi::CommandQueue &queue, rhi::BindlessHeap &bindlessHeap) noexcept
         : m_device(device), m_allocator(allocator), m_upload(upload), m_queue(queue), m_bindlessHeap(bindlessHeap) {}
@@ -34,7 +47,9 @@ namespace render {
 
     void GpuResources::CreateDefaults() {
         m_unloadedTexture = CreateSolidColorTexture(100, 100, 100, L"Fallback/Unloaded (grey)");
-        m_materials.push_back(MaterialInfo{.albedo = m_unloadedTexture}); // material 0, default handle draws grey
+        const MaterialInfo fallback{.albedo = m_unloadedTexture};
+        m_materials.push_back(fallback); // material 0, default handle draws grey
+        m_materialData.push_back(PackMaterial(fallback));
     }
 
     std::vector<MeshHandle> GpuResources::CreateMesh(const MeshData &mesh, std::wstring_view name) {
@@ -91,6 +106,7 @@ namespace render {
                           "Material with alpha mode {} has the grey texture as its opacity map: use a white one",
                           std::to_underlying(material.alphaMode));
         m_materials.push_back(material);
+        m_materialData.push_back(PackMaterial(material));
         return MaterialHandle{.index = static_cast<uint32_t>(m_materials.size() - 1)};
     }
 
@@ -150,6 +166,7 @@ namespace render {
         m_textures.clear();
         m_unloadedTexture = {};
         m_materials.clear();
+        m_materialData.clear();
         for (GpuGeometry &geometry : m_geometries) {
             geometry.vertices.Destroy(frame);
             geometry.indices.Destroy(frame);
@@ -163,6 +180,17 @@ namespace render {
             }
         }
         m_staticLists.clear();
+    }
+
+    uint32_t GpuResources::UploadMaterials(rhi::FrameContext &frame) {
+        constexpr uint32_t kStride = sizeof(gpu::MaterialData);
+        const rhi::UploadAllocation memory = frame.Ring().Allocate(std::span(m_materialData).size_bytes(), kStride);
+        memory.WriteRange(0, m_materialData);
+        const uint32_t index = m_bindlessHeap.Allocate();
+        frame.DeferFree(m_bindlessHeap, index);
+        m_bindlessHeap.CreateStructuredBufferSrv(index, memory.resource, memory.offset / kStride,
+                                                 static_cast<uint32_t>(m_materialData.size()), kStride);
+        return index;
     }
 
     uint32_t GpuResources::AddGeometry(GpuGeometry geometry) {

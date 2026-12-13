@@ -15,8 +15,6 @@
 #include <unordered_map>
 #include <utility>
 
-#include <DirectXMath.h>
-
 #include "assets/TextureLoader.h"
 #include "core/Error.h"
 #include "renderdata/GpuUploader.h"
@@ -45,7 +43,6 @@ namespace assets {
         [[nodiscard]] render::TextureHandle LoadTexture(const std::filesystem::path &path, TextureUsage usage);
 
         [[nodiscard]] render::TextureHandle SolidColor(uint8_t red, uint8_t green, uint8_t blue);
-        [[nodiscard]] render::TextureHandle SolidColor(const DirectX::XMFLOAT3 &color);
 
         [[nodiscard]] render::TextureHandle CheckerboardTexture();
 
@@ -68,8 +65,6 @@ namespace assets {
         [[nodiscard]] std::optional<render::TextureHandle>
         MaterialTexture(const render::ModelData &model, const render::TextureSource &source, TextureUsage usage,
                         EmbeddedTextures &embedded, std::wstring_view modelName);
-
-        [[nodiscard]] render::TextureHandle SolidColor(const render::MaterialDesc &material);
 
         [[nodiscard]] render::TextureHandle CreateTexture(const render::TextureData &data, std::wstring_view name);
 

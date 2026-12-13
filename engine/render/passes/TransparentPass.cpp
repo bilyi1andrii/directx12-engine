@@ -71,9 +71,8 @@ namespace render {
 
             context.SetGraphicsRootConstants(gpu::kRootDrawConstants,
                                              gpu::DrawConstants{.instanceOffset = object.element,
-                                                                .materialIndex = material.albedo.index,
-                                                                .instanceBufferIndex = object.instanceBufferIndex,
-                                                                .alphaInfo = PackAlphaInfo(material)});
+                                                                .materialIndex = object.key.material.index,
+                                                                .instanceBufferIndex = object.instanceBufferIndex});
             // far side first, so near side blends over it
             if (material.doubleSided) {
                 drawWith(Pipeline(geometry.vertexFormat, true), mesh);

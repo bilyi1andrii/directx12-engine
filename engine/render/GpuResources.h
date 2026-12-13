@@ -21,6 +21,10 @@
 #include "renderdata/RenderList.h"
 #include "renderdata/TextureData.h"
 
+namespace gpu {
+    struct MaterialData;
+}
+
 namespace rhi {
     class Allocator;
     class BindlessHeap;
@@ -106,6 +110,8 @@ namespace render {
         // only release, at shutdown after flush
         void DestroyAll(rhi::FrameContext &frame) noexcept;
 
+        [[nodiscard]] uint32_t UploadMaterials(rhi::FrameContext &frame);
+
         [[nodiscard]] uint32_t AddGeometry(GpuGeometry geometry);
         [[nodiscard]] MeshHandle AddMesh(const GpuMesh &mesh);
 
@@ -127,6 +133,7 @@ namespace render {
         std::vector<rhi::Texture> m_textures;
         TextureHandle m_unloadedTexture;
         std::vector<MaterialInfo> m_materials;
+        std::vector<gpu::MaterialData> m_materialData;
         std::vector<GpuStaticList> m_staticLists;
     };
 } // namespace render

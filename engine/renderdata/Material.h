@@ -1,10 +1,11 @@
 #ifndef D3D12_ENGINE_MATERIAL_H
 #define D3D12_ENGINE_MATERIAL_H
 
-// A material: how a surface looks when it is drawn. It names the surface's texture, whether lights shade it, whether
-// its back faces show, and whether it is solid, cut out or see-through. The renderer keeps each material once and
-// hands out a handle to it.
+// A material: how a surface looks when it is drawn. It names the surface's texture and colour, whether lights shade
+// it, whether its back faces show, and whether it is solid, cut out or see-through. The renderer keeps each material
+// once and hands out a handle to it.
 
+#include <array>
 #include <cstdint>
 
 #include "renderdata/Handles.h"
@@ -21,10 +22,10 @@ namespace render {
         TextureHandle albedo;
         Shading shading = Shading::Lit;
         bool doubleSided = false;
+        std::array<float, 4> baseColor{1.0f, 1.0f, 1.0f, 1.0f}; // linear, alpha = opacity
 
         AlphaMode alphaMode = AlphaMode::Opaque;
-        uint8_t alphaCutoff = 128; // 0-255
-        uint8_t opacity = 255; // 0-255, for Blend
+        float alphaCutoff = 0.5f;
 
         TextureHandle opacityMap;
 
