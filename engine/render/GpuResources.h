@@ -5,6 +5,7 @@
 // by handle, and new ones are uploaded before the frame that first draws them.
 
 #include <cstdint>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -110,7 +111,9 @@ namespace render {
         // only release, at shutdown after flush
         void DestroyAll(rhi::FrameContext &frame) noexcept;
 
-        [[nodiscard]] uint32_t UploadMaterials(rhi::FrameContext &frame);
+        void UploadPendingMaterials();
+
+        [[nodiscard]] uint32_t MaterialTableIndex() const noexcept { return m_materialTableIndex; }
 
         [[nodiscard]] uint32_t AddGeometry(GpuGeometry geometry);
         [[nodiscard]] MeshHandle AddMesh(const GpuMesh &mesh);
@@ -134,7 +137,9 @@ namespace render {
         TextureHandle m_unloadedTexture;
         TextureHandle m_whiteTexture;
         std::vector<MaterialInfo> m_materials;
-        std::vector<gpu::MaterialData> m_materialData;
+        std::vector<gpu::MaterialData> m_pendingMaterialRows;
+        std::optional<rhi::Buffer> m_materialTable;
+        uint32_t m_materialTableIndex = 0; // bindless
         std::vector<GpuStaticList> m_staticLists;
     };
 } // namespace render

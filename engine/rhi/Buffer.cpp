@@ -23,6 +23,15 @@ namespace rhi {
         m_size = 0;
     }
 
+    Buffer Buffer::CreateEmpty(Allocator &allocator, uint64_t sizeBytes, std::wstring_view name) {
+        Buffer buffer;
+        buffer.m_size = sizeBytes;
+        buffer.m_allocation =
+            allocator.CreateResource(D3D12_HEAP_TYPE_DEFAULT, CD3DX12_RESOURCE_DESC::Buffer(sizeBytes),
+                                     D3D12_RESOURCE_STATE_COMMON, nullptr, name);
+        return buffer;
+    }
+
     Buffer Buffer::CreateStaged(Allocator &allocator, UploadContext &upload, uint64_t sizeBytes,
                                 D3D12_RESOURCE_STATES finalState, std::wstring_view name, UploadAllocation &staging) {
         Buffer buffer;
@@ -47,6 +56,16 @@ namespace rhi {
         Buffer buffer = CreateStaged(allocator, upload, data.size_bytes(), finalState, name, staging);
         staging.WriteRange(0, data);
         return buffer;
+    }
+
+    void Buffer::WriteBytes(UploadContext &upload, uint64_t byteOffset, std::span<const std::byte> data,
+                            std::wstring_view name) {
+        ENGINE_ASSERT_MSG(byteOffset <= m_size && data.size_bytes() <= m_size - byteOffset,
+                          "Buffer write of {} bytes at offset {} overflows a {}-byte buffer", data.size_bytes(),
+                          byteOffset, m_size);
+        const UploadAllocation staging = upload.AllocateStaging(data.size_bytes(), std::wstring(name) + L" upload");
+        staging.WriteRange(0, data);
+        upload.Commands().CopyBuffer(Native(), byteOffset, staging.resource, staging.offset, data.size_bytes());
     }
 
     D3D12_VERTEX_BUFFER_VIEW Buffer::VertexBufferView(uint32_t strideBytes) const {

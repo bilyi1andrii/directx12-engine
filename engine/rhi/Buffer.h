@@ -1,8 +1,8 @@
 #ifndef D3D12_ENGINE_BUFFER_H
 #define D3D12_ENGINE_BUFFER_H
 
-// A buffer in GPU memory, such as a mesh's vertices, filled once through an upload batch. It is freed with a
-// frame, after the GPU has finished with it.
+// A buffer in GPU memory, such as a mesh's vertices or the material table, filled through upload batches. It is
+// freed with a frame, after the GPU has finished with it.
 
 #include <cstddef>
 #include <cstdint>
@@ -29,6 +29,8 @@ namespace rhi {
         Buffer(Buffer &&) noexcept = default;
         Buffer &operator=(Buffer &&) = delete;
 
+        [[nodiscard]] static Buffer CreateEmpty(Allocator &allocator, uint64_t sizeBytes, std::wstring_view name);
+
         [[nodiscard]] static Buffer CreateStaged(Allocator &allocator, UploadContext &upload, uint64_t sizeBytes,
                                                  D3D12_RESOURCE_STATES finalState, std::wstring_view name,
                                                  UploadAllocation &staging);
@@ -38,6 +40,12 @@ namespace rhi {
         [[nodiscard]] static Buffer CreateWithData(Allocator &allocator, UploadContext &upload, const R &data,
                                                    D3D12_RESOURCE_STATES finalState, std::wstring_view name) {
             return CreateWithBytes(allocator, upload, std::as_bytes(std::span(data)), finalState, name);
+        }
+
+        template <std::ranges::contiguous_range R>
+            requires std::ranges::sized_range<R> && GpuCopyable<std::ranges::range_value_t<R>>
+        void WriteRange(UploadContext &upload, uint64_t byteOffset, const R &data, std::wstring_view name) {
+            WriteBytes(upload, byteOffset, std::as_bytes(std::span(data)), name);
         }
 
         void Destroy(FrameContext &frame);
@@ -53,6 +61,9 @@ namespace rhi {
         [[nodiscard]] static Buffer CreateWithBytes(Allocator &allocator, UploadContext &upload,
                                                     std::span<const std::byte> data, D3D12_RESOURCE_STATES finalState,
                                                     std::wstring_view name);
+
+        void WriteBytes(UploadContext &upload, uint64_t byteOffset, std::span<const std::byte> data,
+                        std::wstring_view name);
 
         Allocation m_allocation;
         uint64_t m_size = 0;
