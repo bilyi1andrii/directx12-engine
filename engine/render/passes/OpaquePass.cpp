@@ -7,15 +7,15 @@
 
 #include "core/Assert.h"
 #include "render/FrameInputs.h"
+#include "render/SceneColorFormat.h"
 #include "render/passes/MeshDrawing.h"
 #include "render/passes/ShadowPass.h"
 #include "render/passes/VertexLayout.h"
 #include "rhi/DepthFormat.h"
-#include "rhi/SwapChain.h"
 
 namespace render {
     OpaquePass::OpaquePass(rhi::PipelineCache &pipelines) : m_pipelines(pipelines), m_pipelinesByKey{} {
-        constexpr std::array kBackBufferTargets{rhi::SwapChain::kRtvFormat};
+        constexpr std::array kSceneColorTargets{kSceneColorFormat};
 
         struct Variant {
             PipelineKey key;
@@ -39,19 +39,19 @@ namespace render {
                 .pixelShader = variant.pixelShader,
                 .inputLayout = kVertexLayout,
                 .cull = variant.key.doubleSided ? rhi::CullMode::None : rhi::CullMode::Back,
-                .renderTargetFormats = kBackBufferTargets,
+                .renderTargetFormats = kSceneColorTargets,
                 .depthFormat = rhi::kDepthFormat,
                 .name = variant.name,
             });
         }
     }
 
-    void OpaquePass::AddTo(FrameGraph &graph, FgTexture color, uint32_t colorView, FgTexture depth, FgTexture shadowMap,
+    void OpaquePass::AddTo(FrameGraph &graph, FgTexture color, FgTexture depth, FgTexture shadowMap,
                            const GpuResources &resources) const {
         graph.AddPass(
             "Opaque",
             [&](PassBuilder &builder) {
-                builder.WriteColor(color, ClearColor{0.04f, 0.06f, 0.15f, 1.0f}, colorView);
+                builder.WriteColor(color, ClearColor{0.04f, 0.06f, 0.15f, 1.0f});
                 builder.WriteDepth(depth, rhi::kClearDepth);
                 builder.Read(shadowMap);
             },

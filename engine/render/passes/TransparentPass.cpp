@@ -6,16 +6,16 @@
 #include <optional>
 
 #include "render/FrameInputs.h"
+#include "render/SceneColorFormat.h"
 #include "render/passes/DrawConstantPacking.h"
 #include "render/passes/ShadowPass.h"
 #include "render/passes/VertexLayout.h"
 #include "rhi/CommandContext.h"
 #include "rhi/DepthFormat.h"
-#include "rhi/SwapChain.h"
 
 namespace render {
     TransparentPass::TransparentPass(rhi::PipelineCache &pipelines) : m_cache(pipelines), m_pipelines{} {
-        constexpr std::array kBackBufferTargets{rhi::SwapChain::kRtvFormat};
+        constexpr std::array kSceneColorTargets{kSceneColorFormat};
         for (const bool farSide : {false, true}) {
             m_pipelines[PipelineIndex(VertexFormat::Mesh, farSide)] = pipelines.Get({
                 .vertexShader = L"vs_mesh.cso",
@@ -24,19 +24,19 @@ namespace render {
                 .blend = rhi::BlendMode::AlphaBlend,
                 .cull = farSide ? rhi::CullMode::Front : rhi::CullMode::Back, // far side draws back faces only
                 .depth = rhi::DepthMode::TestOnly,                            // glass doesn't hide what's behind it
-                .renderTargetFormats = kBackBufferTargets,
+                .renderTargetFormats = kSceneColorTargets,
                 .depthFormat = rhi::kDepthFormat,
                 .name = farSide ? L"Transparent far-side PSO" : L"Transparent PSO",
             });
         }
     }
 
-    void TransparentPass::AddTo(FrameGraph &graph, FgTexture color, uint32_t colorView, FgTexture depth,
-                                FgTexture shadowMap, const GpuResources &resources) const {
+    void TransparentPass::AddTo(FrameGraph &graph, FgTexture color, FgTexture depth, FgTexture shadowMap,
+                                const GpuResources &resources) const {
         graph.AddPass(
             "Transparent",
             [&](PassBuilder &builder) {
-                builder.WriteColor(color, std::nullopt, colorView);
+                builder.WriteColor(color, std::nullopt);
                 builder.WriteDepth(depth, std::nullopt);
                 builder.Read(shadowMap);
             },

@@ -22,6 +22,7 @@ add_library(engine_render STATIC
         InstanceUpload.h
         Renderer.cpp
         Renderer.h
+        SceneColorFormat.h
         TransientTexturePool.cpp
         TransientTexturePool.h
         UiRenderer.cpp
@@ -32,6 +33,8 @@ add_library(engine_render STATIC
         passes/OpaquePass.h
         passes/ShadowPass.cpp
         passes/ShadowPass.h
+        passes/TonemapPass.cpp
+        passes/TonemapPass.h
         passes/TransparentPass.cpp
         passes/TransparentPass.h
         passes/UiPass.cpp

@@ -62,6 +62,7 @@ namespace rhi {
         void SetVertexBuffer(const D3D12_VERTEX_BUFFER_VIEW &view);
         void SetIndexBuffer(const D3D12_INDEX_BUFFER_VIEW &view);
 
+        void Draw(uint32_t vertexCount);
         void DrawIndexed(uint32_t indexCount, uint32_t startIndex = 0, int32_t baseVertex = 0);
         void DrawIndexedInstanced(uint32_t indexCount, uint32_t instanceCount, uint32_t startIndex = 0,
                                   int32_t baseVertex = 0);

@@ -27,7 +27,7 @@ namespace render {
         OpaquePass(OpaquePass &&) = delete;
         OpaquePass &operator=(OpaquePass &&) = delete;
 
-        void AddTo(FrameGraph &graph, FgTexture color, uint32_t colorView, FgTexture depth, FgTexture shadowMap,
+        void AddTo(FrameGraph &graph, FgTexture color, FgTexture depth, FgTexture shadowMap,
                    const GpuResources &resources) const;
 
     private:

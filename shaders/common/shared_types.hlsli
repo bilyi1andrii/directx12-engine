@@ -25,6 +25,11 @@ struct DrawConstants
     uint alphaInfo;
 };
 
+struct TonemapConstants
+{
+    uint sceneColorIndex;
+};
+
 static const uint kMaxPointLights = 8;
 static const uint kMaxSpotLights = 4;
 
