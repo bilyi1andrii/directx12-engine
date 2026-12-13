@@ -25,9 +25,16 @@ struct DrawConstants
     uint alphaInfo;
 };
 
+static const uint kTonemapNone = 0;
+static const uint kTonemapReinhard = 1;
+static const uint kTonemapAces = 2;
+static const uint kTonemapUncharted2 = 3;
+
 struct TonemapConstants
 {
-    uint sceneColorIndex;
+    uint  sceneColorIndex;
+    uint  tonemapper;
+    float exposure; // linear, 2^EV
 };
 
 static const uint kMaxPointLights = 8;

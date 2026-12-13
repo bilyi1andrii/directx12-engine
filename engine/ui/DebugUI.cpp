@@ -2,6 +2,7 @@
 
 #include <array>
 #include <stdexcept>
+#include <utility>
 
 #include <imgui.h>
 #include <imgui_impl_win32.h>
@@ -145,6 +146,14 @@ namespace ui {
                 settings.drawPath = static_cast<render::DrawPath>(drawPath);
             }
             ImGui::Checkbox("VSync (V)", &settings.vsync);
+
+            constexpr std::array<const char *, 4> kTonemappers{"None", "Reinhard", "ACES", "Uncharted 2"};
+            static_assert(kTonemappers.size() == std::to_underlying(render::Tonemapper::Count));
+            int tonemapper = static_cast<int>(settings.tonemapper);
+            if (ImGui::Combo("Tonemapper", &tonemapper, kTonemappers.data(), static_cast<int>(kTonemappers.size()))) {
+                settings.tonemapper = static_cast<render::Tonemapper>(tonemapper);
+            }
+            ImGui::SliderFloat("Exposure (EV)", &settings.exposureEv, -10.0f, 10.0f, "%.1f");
         }
         ImGui::End();
     }

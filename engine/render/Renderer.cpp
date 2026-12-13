@@ -159,6 +159,8 @@ namespace render {
                                  .transparentObjects = m_transparentObjects,
                                  .shadow =
                                      MakeShadowView(lights.environment.directional.direction, lights.shadowBounds),
+                                 .tonemapper = m_settings.tonemapper,
+                                 .exposureEv = m_settings.exposureEv,
                                  .ui = ui};
         m_graph.Execute(m_context, CurrentFrame(), imports, inputs);
     }
