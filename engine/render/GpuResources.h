@@ -132,6 +132,7 @@ namespace render {
         std::vector<GpuMesh> m_meshes;
         std::vector<rhi::Texture> m_textures;
         TextureHandle m_unloadedTexture;
+        TextureHandle m_whiteTexture;
         std::vector<MaterialInfo> m_materials;
         std::vector<gpu::MaterialData> m_materialData;
         std::vector<GpuStaticList> m_staticLists;

@@ -25,13 +25,23 @@ struct DrawConstants
     uint instanceBufferIndex;
 };
 
+static const uint kMaterialPackedMetallicRoughness = 1;
+
 struct MaterialData
 {
     float4 baseColor; // linear, alpha = opacity
+    float3 emissive;  // linear
+    float  metallic;
+    float  roughness;
+    float  alphaCutoff;
     uint   albedoIndex;
     uint   opacityMapIndex;
-    float  alphaCutoff;
-    uint   pad0;
+    uint   metallicMapIndex;
+    uint   roughnessMapIndex;
+    uint   occlusionMapIndex;
+    uint   emissiveMapIndex;
+    uint   flags;
+    uint   pad[15];
 };
 
 static const uint kTonemapNone = 0;
@@ -118,7 +128,7 @@ struct InstanceData
     static_assert(sizeof(PointLightData) % 16 == 0, "constant buffer structs must be a multiple of 16 bytes");
     static_assert(sizeof(SpotLightData) % 16 == 0, "constant buffer structs must be a multiple of 16 bytes");
     static_assert(std::has_single_bit(sizeof(InstanceData)), "InstanceData size must be a power of two");
-    static_assert(std::has_single_bit(sizeof(MaterialData)), "MaterialData size must be a power of two");
+    static_assert(sizeof(MaterialData) == 128, "MaterialData must be 128 bytes, a power of two");
 }
 #endif
 

@@ -1,11 +1,13 @@
 #include "assets/AssetCache.h"
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cfloat>
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <limits>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -18,6 +20,7 @@
 #include "assets/ModelImporter.h"
 #include "assets/Paths.h"
 #include "assets/Primitives.h"
+#include "core/Assert.h"
 #include "core/Log.h"
 #include "core/Timer.h"
 #include "core/Utf8.h"
@@ -163,12 +166,30 @@ namespace assets {
         const std::optional<TextureHandle> albedo =
             MaterialTexture(model, material.albedo, TextureUsage::Diffuse, embedded, modelName);
         const DirectX::XMFLOAT4 &factor = material.baseColor;
+        const DirectX::XMFLOAT3 &emissive = material.emissiveFactor;
         render::MaterialInfo info{
             .shading = render::Shading::Lit,
             .doubleSided = material.doubleSided,
             .baseColor = {factor.x, factor.y, factor.z, factor.w},
             .alphaMode = material.alphaMode,
+            .metallic = material.metallicFactor,
+            .roughness = material.roughnessFactor,
+            .emissive = {emissive.x, emissive.y, emissive.z},
         };
+        const auto dataMap = [&](const render::TextureSource &source,
+                                 TextureUsage usage) -> std::optional<TextureHandle> {
+            const std::optional<TextureHandle> map = MaterialTexture(model, source, usage, embedded, modelName);
+            if (map == m_gpu->UnloadedTexture()) {
+                return std::nullopt;
+            }
+            return map;
+        };
+        info.metallicMap = dataMap(material.metallic, TextureUsage::Metalness);
+        info.roughnessMap =
+            material.packedMetallicRoughness ? info.metallicMap : dataMap(material.roughness, TextureUsage::Roughness);
+        info.packedMetallicRoughness = material.packedMetallicRoughness && info.metallicMap.has_value();
+        info.occlusionMap = dataMap(material.ambientOcclusion, TextureUsage::AmbientOcclusion);
+        info.emissiveMap = dataMap(material.emissive, TextureUsage::Emissive);
         if (albedo) {
             info.albedo = *albedo;
         } else if (factor.x == 0.0f && factor.y == 0.0f && factor.z == 0.0f) { // files often say black for no colour
@@ -238,18 +259,23 @@ namespace assets {
     }
 
     size_t AssetCache::MaterialInfoHash::operator()(const render::MaterialInfo &material) const noexcept {
-        const auto &[red, green, blue, alpha] = material.baseColor;
-        const std::array<uint32_t, 8> words{
-            material.albedo.index,
-            material.opacityMap.index,
-            uint32_t{std::to_underlying(material.shading)} | (uint32_t{material.doubleSided} << 8) |
-                (uint32_t{std::to_underlying(material.alphaMode)} << 16),
-            FloatBits(material.alphaCutoff),
-            FloatBits(red),
-            FloatBits(green),
-            FloatBits(blue),
-            FloatBits(alpha),
+        const uint32_t flags = uint32_t{std::to_underlying(material.shading)} | (uint32_t{material.doubleSided} << 8) |
+                               (uint32_t{std::to_underlying(material.alphaMode)} << 16) |
+                               (uint32_t{material.packedMetallicRoughness} << 24);
+        const std::array plainWords{flags, material.albedo.index, material.opacityMap.index};
+        const std::array factors{material.alphaCutoff, material.metallic, material.roughness};
+        const std::array maps{material.metallicMap, material.roughnessMap, material.occlusionMap, material.emissiveMap};
+        const auto mapWord = [](const std::optional<TextureHandle> &map) {
+            return map ? map->index : std::numeric_limits<uint32_t>::max();
         };
+
+        std::array<uint32_t, 17> words{};
+        auto out = std::ranges::copy(plainWords, words.begin()).out;
+        out = std::ranges::transform(factors, out, FloatBits).out;
+        out = std::ranges::transform(material.baseColor, out, FloatBits).out;
+        out = std::ranges::transform(material.emissive, out, FloatBits).out;
+        out = std::ranges::transform(maps, out, mapWord).out;
+        ENGINE_ASSERT(out == words.end());
         return std::hash<std::string_view>{}(
             std::string_view(reinterpret_cast<const char *>(words.data()), sizeof(words)));
     }

@@ -26,12 +26,22 @@
 
 namespace render {
     namespace {
-        [[nodiscard]] gpu::MaterialData PackMaterial(const MaterialInfo &material) {
+        [[nodiscard]] gpu::MaterialData PackMaterial(const MaterialInfo &material, TextureHandle white) {
             const auto &[red, green, blue, alpha] = material.baseColor;
+            const auto &[emissiveRed, emissiveGreen, emissiveBlue] = material.emissive;
+            const auto mapIndex = [white](const std::optional<TextureHandle> &map) { return map.value_or(white).index; };
             return {.baseColor = {red, green, blue, alpha},
+                    .emissive = {emissiveRed, emissiveGreen, emissiveBlue},
+                    .metallic = material.metallic,
+                    .roughness = material.roughness,
+                    .alphaCutoff = material.alphaCutoff,
                     .albedoIndex = material.albedo.index,
                     .opacityMapIndex = material.opacityMap.index,
-                    .alphaCutoff = material.alphaCutoff};
+                    .metallicMapIndex = mapIndex(material.metallicMap),
+                    .roughnessMapIndex = mapIndex(material.roughnessMap),
+                    .occlusionMapIndex = mapIndex(material.occlusionMap),
+                    .emissiveMapIndex = mapIndex(material.emissiveMap),
+                    .flags = material.packedMetallicRoughness ? gpu::kMaterialPackedMetallicRoughness : 0u};
         }
     } // namespace
 
@@ -47,9 +57,10 @@ namespace render {
 
     void GpuResources::CreateDefaults() {
         m_unloadedTexture = CreateSolidColorTexture(100, 100, 100, L"Fallback/Unloaded (grey)");
+        m_whiteTexture = CreateSolidColorTexture(255, 255, 255, L"Fallback/White");
         const MaterialInfo fallback{.albedo = m_unloadedTexture};
         m_materials.push_back(fallback); // material 0, default handle draws grey
-        m_materialData.push_back(PackMaterial(fallback));
+        m_materialData.push_back(PackMaterial(fallback, m_whiteTexture));
     }
 
     std::vector<MeshHandle> GpuResources::CreateMesh(const MeshData &mesh, std::wstring_view name) {
@@ -106,7 +117,7 @@ namespace render {
                           "Material with alpha mode {} has the grey texture as its opacity map: use a white one",
                           std::to_underlying(material.alphaMode));
         m_materials.push_back(material);
-        m_materialData.push_back(PackMaterial(material));
+        m_materialData.push_back(PackMaterial(material, m_whiteTexture));
         return MaterialHandle{.index = static_cast<uint32_t>(m_materials.size() - 1)};
     }
 
@@ -165,6 +176,7 @@ namespace render {
         }
         m_textures.clear();
         m_unloadedTexture = {};
+        m_whiteTexture = {};
         m_materials.clear();
         m_materialData.clear();
         for (GpuGeometry &geometry : m_geometries) {
