@@ -1,7 +1,7 @@
 #ifndef D3D12_ENGINE_LIGHTS_H
 #define D3D12_ENGINE_LIGHTS_H
 
-// The lights of a frame: the sun-like directional light, the ambient and specular settings, 
+// The lights of a frame: the sun-like directional light, the ambient and specular settings,
 // and the point and spot lights placed in the scene.
 
 #include <cstdint>
@@ -16,7 +16,7 @@ namespace render {
         bool enabled = true;
         DirectX::XMFLOAT3 direction{-0.5f, -1.0f, 1.0f}; // world space, any length
         DirectX::XMFLOAT3 color{1.0f, 0.97f, 0.90f};
-        float strength = 0.6f;
+        float strength = 1.5f;
     };
 
     struct LightEnvironment {

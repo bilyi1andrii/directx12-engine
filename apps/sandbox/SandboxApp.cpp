@@ -9,6 +9,7 @@
 #include <Windows.h>
 
 #include "SandboxLights.h"
+#include "SandboxMaterialWall.h"
 #include "SandboxSaving.h"
 #include "assets/ModelImporter.h"
 #include "common/GridSetup.h"
@@ -27,6 +28,8 @@ using core::LogInfo;
 
 namespace sandbox {
     namespace {
+        constexpr float kMaterialWallGap = 3.0f;
+
         scene::Camera MakeStartCamera() {
             scene::Camera camera;
             camera.position = {3.0f, 4.0f, -8.0f};
@@ -81,6 +84,7 @@ namespace sandbox {
             AddDefaultModels(m_models, options, saved);
         }
         m_cubes = AddCubesAndLights(m_scene, m_assets, !m_models.Empty());
+        AddMaterialWall(m_scene, m_assets, m_grid.FarEdgeZ() + kMaterialWallGap);
         if (saved) {
             RestoreNamedCubes(m_scene, m_cubes.named, *saved);
         }
