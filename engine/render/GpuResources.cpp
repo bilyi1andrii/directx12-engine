@@ -3,8 +3,10 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <optional>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -26,12 +28,27 @@
 
 namespace render {
     namespace {
-        [[nodiscard]] gpu::MaterialData PackMaterial(const MaterialInfo &material) {
+        constexpr uint32_t kMaterialCapacity = 16384;
+        constexpr uint32_t kMaterialStride = sizeof(gpu::MaterialData);
+
+        [[nodiscard]] gpu::MaterialData PackMaterial(const MaterialInfo &material, TextureHandle white) {
             const auto &[red, green, blue, alpha] = material.baseColor;
+            const auto &[emissiveRed, emissiveGreen, emissiveBlue] = material.emissive;
+            const auto mapIndex = [white](const std::optional<TextureHandle> &map) {
+                return map.value_or(white).index;
+            };
             return {.baseColor = {red, green, blue, alpha},
+                    .emissive = {emissiveRed, emissiveGreen, emissiveBlue},
+                    .metallic = material.metallic,
+                    .roughness = material.roughness,
+                    .alphaCutoff = material.alphaCutoff,
                     .albedoIndex = material.albedo.index,
                     .opacityMapIndex = material.opacityMap.index,
-                    .alphaCutoff = material.alphaCutoff};
+                    .metallicMapIndex = mapIndex(material.metallicMap),
+                    .roughnessMapIndex = mapIndex(material.roughnessMap),
+                    .occlusionMapIndex = mapIndex(material.occlusionMap),
+                    .emissiveMapIndex = mapIndex(material.emissiveMap),
+                    .flags = material.packedMetallicRoughness ? gpu::kMaterialPackedMetallicRoughness : 0u};
         }
     } // namespace
 
@@ -47,9 +64,17 @@ namespace render {
 
     void GpuResources::CreateDefaults() {
         m_unloadedTexture = CreateSolidColorTexture(100, 100, 100, L"Fallback/Unloaded (grey)");
+        m_whiteTexture = CreateSolidColorTexture(255, 255, 255, L"Fallback/White");
+        m_materialTable.emplace(
+            rhi::Buffer::CreateEmpty(m_allocator, uint64_t{kMaterialCapacity} * kMaterialStride, L"Material table"));
+        m_materialTableIndex = m_bindlessHeap.Allocate();
+        m_bindlessHeap.CreateStructuredBufferSrv(m_materialTableIndex, m_materialTable->Native(), 0, kMaterialCapacity,
+                                                 kMaterialStride);
+
         const MaterialInfo fallback{.albedo = m_unloadedTexture};
         m_materials.push_back(fallback); // material 0, default handle draws grey
-        m_materialData.push_back(PackMaterial(fallback));
+        m_pendingMaterialRows.push_back(PackMaterial(fallback, m_whiteTexture));
+        UploadPendingMaterials();
     }
 
     std::vector<MeshHandle> GpuResources::CreateMesh(const MeshData &mesh, std::wstring_view name) {
@@ -105,8 +130,11 @@ namespace render {
         ENGINE_ASSERT_MSG(material.alphaMode == AlphaMode::Opaque || material.opacityMap != m_unloadedTexture,
                           "Material with alpha mode {} has the grey texture as its opacity map: use a white one",
                           std::to_underlying(material.alphaMode));
+        if (m_materials.size() >= kMaterialCapacity) {
+            throw std::length_error(std::format("The material table is full ({} materials)", kMaterialCapacity));
+        }
         m_materials.push_back(material);
-        m_materialData.push_back(PackMaterial(material));
+        m_pendingMaterialRows.push_back(PackMaterial(material, m_whiteTexture));
         return MaterialHandle{.index = static_cast<uint32_t>(m_materials.size() - 1)};
     }
 
@@ -165,8 +193,14 @@ namespace render {
         }
         m_textures.clear();
         m_unloadedTexture = {};
+        m_whiteTexture = {};
         m_materials.clear();
-        m_materialData.clear();
+        m_pendingMaterialRows.clear();
+        if (m_materialTable) {
+            frame.DeferFree(m_bindlessHeap, m_materialTableIndex);
+            m_materialTable->Destroy(frame);
+            m_materialTable.reset();
+        }
         for (GpuGeometry &geometry : m_geometries) {
             geometry.vertices.Destroy(frame);
             geometry.indices.Destroy(frame);
@@ -182,15 +216,15 @@ namespace render {
         m_staticLists.clear();
     }
 
-    uint32_t GpuResources::UploadMaterials(rhi::FrameContext &frame) {
-        constexpr uint32_t kStride = sizeof(gpu::MaterialData);
-        const rhi::UploadAllocation memory = frame.Ring().Allocate(std::span(m_materialData).size_bytes(), kStride);
-        memory.WriteRange(0, m_materialData);
-        const uint32_t index = m_bindlessHeap.Allocate();
-        frame.DeferFree(m_bindlessHeap, index);
-        m_bindlessHeap.CreateStructuredBufferSrv(index, memory.resource, memory.offset / kStride,
-                                                 static_cast<uint32_t>(m_materialData.size()), kStride);
-        return index;
+    void GpuResources::UploadPendingMaterials() {
+        if (m_pendingMaterialRows.empty()) {
+            return;
+        }
+        const uint64_t firstRow = m_materials.size() - m_pendingMaterialRows.size();
+        PrepareUpload(std::span(m_pendingMaterialRows).size_bytes());
+        m_materialTable->WriteRange(m_upload, firstRow * kMaterialStride, m_pendingMaterialRows,
+                                    L"Material table rows");
+        m_pendingMaterialRows.clear();
     }
 
     uint32_t GpuResources::AddGeometry(GpuGeometry geometry) {

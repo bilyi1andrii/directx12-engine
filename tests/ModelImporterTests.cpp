@@ -323,6 +323,41 @@ TEST(ImportModel, ObjOpacityMapThatIsTheAlbedoMakesMaskWithoutSeparateMap) {
     EXPECT_TRUE(std::holds_alternative<std::monostate>(material.opacityMap));
 }
 
+TEST(ImportModel, ObjMaterialWithoutMapsIsNotMetalAndTakesRoughnessFromShininess) {
+    const MaterialDesc material = ImportLeafMaterial("Ns 98\n");
+
+    EXPECT_FLOAT_EQ(material.metallicFactor, 0.0f);
+    EXPECT_FLOAT_EQ(material.roughnessFactor, std::sqrt(2.0f / 100.0f));
+}
+
+TEST(ImportModel, ObjMetallicAndRoughnessMapsGetFullFactors) {
+    const TempFile metallic(L"engine_test_leaf_m.png", kEmpty);
+    const TempFile roughness(L"engine_test_leaf_r.png", kEmpty);
+
+    const MaterialDesc material = ImportLeafMaterial("Ns 98\n");
+
+    EXPECT_EQ(FileOf(material.metallic), Normalized(metallic.Path()));
+    EXPECT_EQ(FileOf(material.roughness), Normalized(roughness.Path()));
+    EXPECT_FLOAT_EQ(material.metallicFactor, 1.0f);
+    EXPECT_FLOAT_EQ(material.roughnessFactor, 1.0f);
+}
+
+TEST(ImportModel, UntexturedGltfMaterialKeepsItsMetallicAndRoughness) {
+    const std::string gltf = TriangleGltf(R"("scene": 0,
+  "scenes": [{"nodes": [0]}],
+  "nodes": [{"mesh": 0}],
+  "materials": [{"pbrMetallicRoughness": {"metallicFactor": 0.0, "roughnessFactor": 0.6}}])",
+                                          true);
+    const TempFile file(L"engine_test_untextured.gltf", Bytes(gltf));
+
+    const auto result = ImportModel(file.Path());
+
+    ASSERT_TRUE(result.has_value()) << result.error().message;
+    const MaterialDesc &material = MaterialOfFirstSubmesh(*result);
+    EXPECT_FLOAT_EQ(material.metallicFactor, 0.0f);
+    EXPECT_FLOAT_EQ(material.roughnessFactor, 0.6f);
+}
+
 TEST(ImportModel, GltfMaterialKeepsTheFileValues) {
     const std::string gltf = TriangleGltf(R"("scene": 0,
   "scenes": [{"nodes": [0]}],

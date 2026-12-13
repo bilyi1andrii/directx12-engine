@@ -120,7 +120,7 @@ namespace render {
         m_frameStage = FrameStage::Rendered;
 
         gpu::FrameConstants frameConstants = MakeFrameConstants(view, lights);
-        frameConstants.materialBufferIndex = m_resources.UploadMaterials(CurrentFrame());
+        frameConstants.materialBufferIndex = m_resources.MaterialTableIndex();
         const rhi::UploadAllocation frameCb =
             CurrentFrame().Ring().Write(frameConstants, rhi::kConstantBufferAlignment);
 
@@ -160,6 +160,7 @@ namespace render {
                                  .transparentObjects = m_transparentObjects,
                                  .shadow =
                                      MakeShadowView(lights.environment.directional.direction, lights.shadowBounds),
+                                 .lightingModel = m_settings.lightingModel,
                                  .tonemapper = m_settings.tonemapper,
                                  .exposureEv = m_settings.exposureEv,
                                  .ui = ui};
@@ -214,6 +215,7 @@ namespace render {
         m_profiler.EndFrame(m_context);
         m_context.Close();
 
+        m_resources.UploadPendingMaterials();
         // submit uploads first, so their copies finish before this frame's draws
         if (m_upload.IsRecording()) {
             m_upload.Submit(m_queue);

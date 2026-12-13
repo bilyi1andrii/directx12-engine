@@ -1,5 +1,7 @@
 #include "assets/ModelImporter.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -155,6 +157,7 @@ namespace assets {
                     ApplyNonPbrRules(material, desc); // older formats like OBJ
                 }
                 ReadAlphaMode(material, desc);
+                ReadNonPbrFactors(material, desc);
                 return desc;
             }
 
@@ -184,6 +187,22 @@ namespace assets {
                 int twoSided = 0;
                 if (material.Get(AI_MATKEY_TWOSIDED, twoSided) == AI_SUCCESS) {
                     desc.doubleSided = twoSided != 0;
+                }
+            }
+
+            static void ReadNonPbrFactors(const aiMaterial &material, MaterialDesc &desc) {
+                float fileMetallic = 0.0f;
+                if (material.Get(AI_MATKEY_METALLIC_FACTOR, fileMetallic) == AI_SUCCESS) {
+                    return;
+                }
+                desc.metallicFactor = IsSet(desc.metallic) ? 1.0f : 0.0f;
+                float shininess = 0.0f;
+                if (IsSet(desc.roughness)) {
+                    desc.roughnessFactor = 1.0f;
+                } else if (material.Get(AI_MATKEY_SHININESS, shininess) == AI_SUCCESS) {
+                    desc.roughnessFactor = std::sqrt(2.0f / (std::max(shininess, 0.0f) + 2.0f));
+                } else {
+                    desc.roughnessFactor = 0.5f;
                 }
             }
 

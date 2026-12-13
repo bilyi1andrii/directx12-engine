@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <string_view>
 
 #include "render/FrameInputs.h"
 #include "render/SceneColorFormat.h"
@@ -16,17 +17,29 @@
 namespace render {
     TransparentPass::TransparentPass(rhi::PipelineCache &pipelines) : m_cache(pipelines), m_pipelines{} {
         constexpr std::array kSceneColorTargets{kSceneColorFormat};
-        for (const bool farSide : {false, true}) {
-            m_pipelines[PipelineIndex(VertexFormat::Mesh, farSide)] = pipelines.Get({
+        struct Variant {
+            LightingModel lighting;
+            bool farSide;
+            std::wstring_view pixelShader;
+            std::wstring_view name;
+        };
+        constexpr std::array kVariants{
+            Variant{LightingModel::Pbr, false, L"ps_pbr_blend.cso", L"Transparent PBR PSO"},
+            Variant{LightingModel::Pbr, true, L"ps_pbr_blend.cso", L"Transparent PBR far-side PSO"},
+            Variant{LightingModel::BlinnPhong, false, L"ps_light_blend.cso", L"Transparent Blinn-Phong PSO"},
+            Variant{LightingModel::BlinnPhong, true, L"ps_light_blend.cso", L"Transparent Blinn-Phong far-side PSO"},
+        };
+        for (const Variant &variant : kVariants) {
+            m_pipelines[PipelineIndex(VertexFormat::Mesh, variant.lighting, variant.farSide)] = pipelines.Get({
                 .vertexShader = L"vs_mesh.cso",
-                .pixelShader = L"ps_light_blend.cso",
+                .pixelShader = variant.pixelShader,
                 .inputLayout = kVertexLayout,
                 .blend = rhi::BlendMode::AlphaBlend,
-                .cull = farSide ? rhi::CullMode::Front : rhi::CullMode::Back, // far side draws back faces only
-                .depth = rhi::DepthMode::TestOnly,                            // glass doesn't hide what's behind it
+                .cull = variant.farSide ? rhi::CullMode::Front : rhi::CullMode::Back, // far side draws back faces only
+                .depth = rhi::DepthMode::TestOnly, // glass doesn't hide what's behind it
                 .renderTargetFormats = kSceneColorTargets,
                 .depthFormat = rhi::kDepthFormat,
-                .name = farSide ? L"Transparent far-side PSO" : L"Transparent PSO",
+                .name = variant.name,
             });
         }
     }
@@ -42,12 +55,13 @@ namespace render {
             },
             [this, &resources, shadowMap](PassContext &context) {
                 BindShadowConstants(context, context.ShaderIndex(shadowMap));
-                Record(context.Commands(), resources, context.Inputs().transparentObjects);
+                const FrameInputs &inputs = context.Inputs();
+                Record(context.Commands(), resources, inputs.transparentObjects, inputs.lightingModel);
             });
     }
 
     void TransparentPass::Record(rhi::CommandContext &context, const GpuResources &resources,
-                                 std::span<const TransparentObject> objects) const {
+                                 std::span<const TransparentObject> objects, LightingModel lighting) const {
         context.SetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         rhi::PipelineHandle currentPipeline;
         uint32_t currentGeometry = std::numeric_limits<uint32_t>::max();
@@ -75,9 +89,9 @@ namespace render {
                                                                 .instanceBufferIndex = object.instanceBufferIndex});
             // far side first, so near side blends over it
             if (material.doubleSided) {
-                drawWith(Pipeline(geometry.vertexFormat, true), mesh);
+                drawWith(Pipeline(geometry.vertexFormat, lighting, true), mesh);
             }
-            drawWith(Pipeline(geometry.vertexFormat, false), mesh);
+            drawWith(Pipeline(geometry.vertexFormat, lighting, false), mesh);
         }
     }
 } // namespace render

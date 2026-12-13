@@ -344,3 +344,33 @@ TEST(AssetCache, ModelMaterialsPassDoubleSidedOn) {
     EXPECT_FALSE(gpu.Material(oneSided.parts[0].material).doubleSided);
     EXPECT_EQ(gpu.Material(twoSided.parts[0].material).shading, Shading::Lit);
 }
+
+TEST(AssetCache, ModelMaterialGetsItsMetallicRoughnessOcclusionAndEmissive) {
+    std::string text(kEmbeddedTextureGltf);
+    const std::string_view material = R"("materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}])";
+    text.replace(text.find(material), material.size(),
+                 R"("materials": [{"pbrMetallicRoughness": {"metallicFactor": 0.25, "roughnessFactor": 0.75,
+                                                            "metallicRoughnessTexture": {"index": 0}},
+                                   "occlusionTexture": {"index": 0},
+                                   "emissiveTexture": {"index": 0}, "emissiveFactor": [1, 0.5, 0]}])");
+    const TempFile gltf(L"engine_test_cache_pbr.gltf", Bytes(text));
+    FakeUploader gpu;
+    AssetCache cache(gpu);
+
+    const Model &model = Load(cache, gltf.Path());
+
+    ASSERT_EQ(model.parts.size(), 1u);
+    const MaterialInfo &info = gpu.Material(model.parts[0].material);
+    EXPECT_FLOAT_EQ(info.metallic, 0.25f);
+    EXPECT_FLOAT_EQ(info.roughness, 0.75f);
+    EXPECT_EQ(info.emissive, (std::array{1.0f, 0.5f, 0.0f}));
+    ASSERT_TRUE(info.metallicMap.has_value());
+    EXPECT_NE(info.metallicMap->index, FakeUploader::kUnloaded);
+    EXPECT_TRUE(info.packedMetallicRoughness);
+    EXPECT_EQ(info.roughnessMap, info.metallicMap);
+    ASSERT_TRUE(info.occlusionMap.has_value());
+    ASSERT_TRUE(info.emissiveMap.has_value());
+    EXPECT_NE(*info.occlusionMap, *info.metallicMap);
+    EXPECT_NE(*info.emissiveMap, *info.occlusionMap);
+    EXPECT_EQ(gpu.textures.size(), 4u);
+}
