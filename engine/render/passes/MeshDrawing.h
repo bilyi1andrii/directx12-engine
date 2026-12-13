@@ -49,9 +49,8 @@ namespace render {
             }
 
             gpu::DrawConstants constants{.instanceOffset = draw.firstElement,
-                                         .materialIndex = material.albedo.index,
-                                         .instanceBufferIndex = draw.instanceBufferIndex,
-                                         .alphaInfo = PackAlphaInfo(material)};
+                                         .materialIndex = draw.key.material.index,
+                                         .instanceBufferIndex = draw.instanceBufferIndex};
             context.SetGraphicsRootConstants(gpu::kRootDrawConstants, constants);
             if (drawPath == DrawPath::Instanced) {
                 context.DrawIndexedInstanced(mesh.indexCount, draw.count, mesh.firstIndex, mesh.baseVertex);

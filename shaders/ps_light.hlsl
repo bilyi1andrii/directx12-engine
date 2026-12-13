@@ -1,7 +1,7 @@
 // Lights a textured surface: ambient, the shadowed directional light, and the point and spot lights. Also built as a
 // cut-out and a see-through variant.
 
-#include "common/alpha_test.hlsli"
+#include "common/material.hlsli"
 #include "common/root_signature.hlsli"
 #include "common/shared_types.hlsli"
 #include "common/vs_output.hlsli"
@@ -86,16 +86,15 @@ float3 SpotLight(SpotLightData light, float3 N, float3 worldPosition, float3 V)
 [RootSignature(GLOBAL_ROOT_SIGNATURE)]
 float4 main(VSOutput input, bool isFrontFace : SV_IsFrontFace) : SV_Target
 {
-    Texture2D<float4> albedoTexture = ResourceDescriptorHeap[g_draw.materialIndex];
-    const float4 albedoSample = albedoTexture.Sample(g_anisotropicWrap, input.uv);
+    const MaterialData material = LoadMaterial(g_frame.materialBufferIndex, g_draw.materialIndex);
+    const float4 albedoSample = MaterialAlbedo(material, g_anisotropicWrap, input.uv);
     const float3 albedo = albedoSample.rgb;
 
 #if defined(ALPHA_TEST) || defined(ALPHA_BLEND)
-    const float alpha = albedoSample.a * OpacityMapAlpha(g_draw.alphaInfo, g_anisotropicWrap, input.uv);
-    const float alphaByte = AlphaByte(g_draw.alphaInfo);
+    const float alpha = albedoSample.a * OpacityMapAlpha(material, g_anisotropicWrap, input.uv);
 #endif
 #ifdef ALPHA_TEST
-    clip(alpha - alphaByte); // drops pixel below cutoff
+    clip(alpha - material.alphaCutoff); // drops pixel below cutoff
 #endif
 
     float3 N = normalize(input.normal);
@@ -114,7 +113,7 @@ float4 main(VSOutput input, bool isFrontFace : SV_IsFrontFace) : SV_Target
     }
 
 #ifdef ALPHA_BLEND
-    return float4(albedo * lighting, alpha * alphaByte);
+    return float4(albedo * lighting, alpha);
 #else
     return float4(albedo * lighting, 1.0f);
 #endif

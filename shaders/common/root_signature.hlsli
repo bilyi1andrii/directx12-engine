@@ -12,7 +12,7 @@ namespace gpu {
     inline constexpr uint32_t kRootFrameConstants = 1; // b1
     inline constexpr uint32_t kRootPassConstants = 2;  // b2
 
-    inline constexpr uint32_t kDrawConstantCount = 4; // 32-bit values in b0
+    inline constexpr uint32_t kDrawConstantCount = 3; // 32-bit values in b0
 }
 #else
 
@@ -24,7 +24,7 @@ namespace gpu {
     "        | DENY_HULL_SHADER_ROOT_ACCESS"                                                    \
     "        | DENY_DOMAIN_SHADER_ROOT_ACCESS"                                                  \
     "        | DENY_GEOMETRY_SHADER_ROOT_ACCESS),"                                              \
-    "RootConstants(num32BitConstants = 4, b0),"                                                 \
+    "RootConstants(num32BitConstants = 3, b0),"                                                 \
     "CBV(b1, flags = DATA_STATIC_WHILE_SET_AT_EXECUTE),"                                        \
     "CBV(b2, flags = DATA_STATIC_WHILE_SET_AT_EXECUTE),"                                        \
     "StaticSampler(s0, filter = FILTER_ANISOTROPIC,"                                            \

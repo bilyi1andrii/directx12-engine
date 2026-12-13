@@ -13,6 +13,7 @@
 namespace gpu {
     using uint = uint32_t;
     using float3 = DirectX::XMFLOAT3;
+    using float4 = DirectX::XMFLOAT4;
     using float4x4 = DirectX::XMFLOAT4X4;
 #endif
 
@@ -20,9 +21,17 @@ namespace gpu {
 struct DrawConstants
 {
     uint instanceOffset;
-    uint materialIndex;
+    uint materialIndex; // into material table
     uint instanceBufferIndex;
-    uint alphaInfo;
+};
+
+struct MaterialData
+{
+    float4 baseColor; // linear, alpha = opacity
+    uint   albedoIndex;
+    uint   opacityMapIndex;
+    float  alphaCutoff;
+    uint   pad0;
 };
 
 static const uint kTonemapNone = 0;
@@ -82,6 +91,11 @@ struct FrameConstants
 
     PointLightData pointLights[kMaxPointLights];
     SpotLightData  spotLights[kMaxSpotLights];
+
+    uint materialBufferIndex;
+    uint pad0;
+    uint pad1;
+    uint pad2;
 };
 
 struct ShadowConstants
@@ -104,6 +118,7 @@ struct InstanceData
     static_assert(sizeof(PointLightData) % 16 == 0, "constant buffer structs must be a multiple of 16 bytes");
     static_assert(sizeof(SpotLightData) % 16 == 0, "constant buffer structs must be a multiple of 16 bytes");
     static_assert(std::has_single_bit(sizeof(InstanceData)), "InstanceData size must be a power of two");
+    static_assert(std::has_single_bit(sizeof(MaterialData)), "MaterialData size must be a power of two");
 }
 #endif
 

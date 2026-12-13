@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cfloat>
 #include <cstddef>
 #include <cstdint>
@@ -31,6 +32,10 @@ namespace assets {
 
         [[nodiscard]] uint8_t ToByte(float value) noexcept {
             return static_cast<uint8_t>(std::clamp(value, 0.0f, 1.0f) * 255.0f + 0.5f);
+        }
+
+        [[nodiscard]] uint32_t FloatBits(float value) noexcept {
+            return value == 0.0f ? 0u : std::bit_cast<uint32_t>(value);
         }
 
         [[nodiscard]] std::wstring_view UsageName(TextureUsage usage) noexcept {
@@ -169,8 +174,8 @@ namespace assets {
             .alphaMode = material.alphaMode,
         };
         if (material.alphaMode != render::AlphaMode::Opaque) {
-            info.alphaCutoff = ToByte(material.alphaCutoff);
-            info.opacity = ToByte(material.baseColor.w);
+            info.alphaCutoff = material.alphaCutoff;
+            info.baseColor[3] = material.baseColor.w;
             std::optional<TextureHandle> mask =
                 MaterialTexture(model, material.opacityMap, TextureUsage::Opacity, embedded, modelName);
             // grey would cut out almost everything, use white
@@ -218,7 +223,7 @@ namespace assets {
             used.alphaCutoff = defaults.alphaCutoff;
         }
         if (used.alphaMode != render::AlphaMode::Blend) {
-            used.opacity = defaults.opacity;
+            used.baseColor[3] = defaults.baseColor[3];
         }
 
         if (const auto it = m_materials.find(used); it != m_materials.end()) {
@@ -230,12 +235,17 @@ namespace assets {
     }
 
     size_t AssetCache::MaterialInfoHash::operator()(const render::MaterialInfo &material) const noexcept {
-        const std::array<uint32_t, 4> words{
+        const auto &[red, green, blue, alpha] = material.baseColor;
+        const std::array<uint32_t, 8> words{
             material.albedo.index,
             material.opacityMap.index,
             uint32_t{std::to_underlying(material.shading)} | (uint32_t{material.doubleSided} << 8) |
-                (uint32_t{std::to_underlying(material.alphaMode)} << 16) | (uint32_t{material.alphaCutoff} << 24),
-            material.opacity,
+                (uint32_t{std::to_underlying(material.alphaMode)} << 16),
+            FloatBits(material.alphaCutoff),
+            FloatBits(red),
+            FloatBits(green),
+            FloatBits(blue),
+            FloatBits(alpha),
         };
         return std::hash<std::string_view>{}(
             std::string_view(reinterpret_cast<const char *>(words.data()), sizeof(words)));

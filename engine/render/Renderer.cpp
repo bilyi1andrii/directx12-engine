@@ -119,7 +119,8 @@ namespace render {
                           m_frameNumber);
         m_frameStage = FrameStage::Rendered;
 
-        const gpu::FrameConstants frameConstants = MakeFrameConstants(view, lights);
+        gpu::FrameConstants frameConstants = MakeFrameConstants(view, lights);
+        frameConstants.materialBufferIndex = m_resources.UploadMaterials(CurrentFrame());
         const rhi::UploadAllocation frameCb =
             CurrentFrame().Ring().Write(frameConstants, rhi::kConstantBufferAlignment);
 
