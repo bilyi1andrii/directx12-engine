@@ -119,6 +119,11 @@ namespace rhi {
         m_list->IASetIndexBuffer(&view);
     }
 
+    void CommandContext::Draw(uint32_t vertexCount) {
+        FlushBarriers();
+        m_list->DrawInstanced(vertexCount, 1, 0, 0);
+    }
+
     void CommandContext::DrawIndexed(uint32_t indexCount, uint32_t startIndex, int32_t baseVertex) {
         FlushBarriers();
         m_list->DrawIndexedInstanced(indexCount, 1, startIndex, baseVertex, 0);

@@ -29,7 +29,7 @@ namespace render {
         TransparentPass(TransparentPass &&) = delete;
         TransparentPass &operator=(TransparentPass &&) = delete;
 
-        void AddTo(FrameGraph &graph, FgTexture color, uint32_t colorView, FgTexture depth, FgTexture shadowMap,
+        void AddTo(FrameGraph &graph, FgTexture color, FgTexture depth, FgTexture shadowMap,
                    const GpuResources &resources) const;
 
         void Record(rhi::CommandContext &context, const GpuResources &resources,

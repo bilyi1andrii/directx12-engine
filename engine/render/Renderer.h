@@ -30,6 +30,7 @@
 #include "render/TransientTexturePool.h"
 #include "render/passes/OpaquePass.h"
 #include "render/passes/ShadowPass.h"
+#include "render/passes/TonemapPass.h"
 #include "render/passes/TransparentPass.h"
 #include "renderdata/FrameView.h"
 #include "renderdata/Handles.h"
@@ -119,6 +120,7 @@ namespace render {
         ShadowPass m_shadow;      // passes refer to pipeline cache
         OpaquePass m_opaque;
         TransparentPass m_transparent;
+        TonemapPass m_tonemap;
         DynamicInstances m_dynamicInstances;
         std::unique_ptr<UiRenderer> m_ui;   // destroyed before frames and heap, its shutdown frees a slot through them
         FrameGraph m_graph;                 // first to go, its passes refer to members above

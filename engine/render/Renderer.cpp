@@ -13,6 +13,7 @@
 #include "core/File.h"
 #include "core/Log.h"
 #include "render/FrameInputs.h"
+#include "render/SceneColorFormat.h"
 #include "rhi/DepthFormat.h"
 #include "render/UiRenderer.h"
 #include "render/passes/UiPass.h"
@@ -39,7 +40,7 @@ namespace render {
             return constants;
         }
 
-        constexpr uint32_t kBackBufferSrgbView = 0;  // for scene, gamma applied on write
+        constexpr uint32_t kBackBufferSrgbView = 0;  // for tonemap output, sRGB encoded on write
         constexpr uint32_t kBackBufferUnormView = 1; // for ImGui, colours already sRGB
         constexpr uint32_t kRtvCapacity = 64;
         constexpr uint32_t kDsvCapacity = 16;
@@ -58,7 +59,8 @@ namespace render {
           m_transients(m_device.Native(), m_allocator, m_rtvAllocator, m_dsvAllocator, m_bindlessHeap),
           m_pipelines(m_device.Native(), core::ExecutableDirectory() / L"shaders"),
           m_resources(m_device.Native(), m_allocator, m_upload, m_queue, m_bindlessHeap), m_shadow(m_pipelines),
-          m_opaque(m_pipelines), m_transparent(m_pipelines), m_graph(m_pipelines.RootSignature(), m_profiler) {
+          m_opaque(m_pipelines), m_transparent(m_pipelines), m_tonemap(m_pipelines),
+          m_graph(m_pipelines.RootSignature(), m_profiler) {
         m_frames.reserve(rhi::kFramesInFlight);
         for (uint32_t i = 0; i < rhi::kFramesInFlight; ++i) {
             m_frames.emplace_back(m_device.Native(), m_allocator, D3D12_COMMAND_LIST_TYPE_DIRECT,
@@ -176,9 +178,16 @@ namespace render {
                                                                         .target = TransientTextureDesc::Target::Depth,
                                                                         .shaderRead = true});
 
+        const FgTexture sceneColor = m_graph.CreateTexture("SceneColor", {.width = m_swapChain.Width(),
+                                                                          .height = m_swapChain.Height(),
+                                                                          .format = kSceneColorFormat,
+                                                                          .target = TransientTextureDesc::Target::Color,
+                                                                          .shaderRead = true});
+
         m_shadow.AddTo(m_graph, shadowMap, m_resources);
-        m_opaque.AddTo(m_graph, m_backBuffer, kBackBufferSrgbView, sceneDepth, shadowMap, m_resources);
-        m_transparent.AddTo(m_graph, m_backBuffer, kBackBufferSrgbView, sceneDepth, shadowMap, m_resources);
+        m_opaque.AddTo(m_graph, sceneColor, sceneDepth, shadowMap, m_resources);
+        m_transparent.AddTo(m_graph, sceneColor, sceneDepth, shadowMap, m_resources);
+        m_tonemap.AddTo(m_graph, sceneColor, m_backBuffer, kBackBufferSrgbView);
         if (m_ui) {
             AddUiPass(m_graph, m_backBuffer, kBackBufferUnormView, *m_ui);
         }
