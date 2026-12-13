@@ -1,6 +1,5 @@
 #include "assets/AssetCache.h"
 
-#include <algorithm>
 #include <array>
 #include <bit>
 #include <cfloat>
@@ -29,10 +28,6 @@ namespace assets {
     namespace {
         using render::MaterialHandle;
         using render::TextureHandle;
-
-        [[nodiscard]] uint8_t ToByte(float value) noexcept {
-            return static_cast<uint8_t>(std::clamp(value, 0.0f, 1.0f) * 255.0f + 0.5f);
-        }
 
         [[nodiscard]] uint32_t FloatBits(float value) noexcept {
             return value == 0.0f ? 0u : std::bit_cast<uint32_t>(value);
@@ -167,15 +162,23 @@ namespace assets {
                                                 EmbeddedTextures &embedded, std::wstring_view modelName) {
         const std::optional<TextureHandle> albedo =
             MaterialTexture(model, material.albedo, TextureUsage::Diffuse, embedded, modelName);
+        const DirectX::XMFLOAT4 &factor = material.baseColor;
         render::MaterialInfo info{
-            .albedo = albedo ? *albedo : SolidColor(material),
             .shading = render::Shading::Lit,
             .doubleSided = material.doubleSided,
+            .baseColor = {factor.x, factor.y, factor.z, factor.w},
             .alphaMode = material.alphaMode,
         };
+        if (albedo) {
+            info.albedo = *albedo;
+        } else if (factor.x == 0.0f && factor.y == 0.0f && factor.z == 0.0f) { // files often say black for no colour
+            info.albedo = m_gpu->UnloadedTexture();
+            info.baseColor = {1.0f, 1.0f, 1.0f, factor.w};
+        } else {
+            info.albedo = SolidColor(255, 255, 255);
+        }
         if (material.alphaMode != render::AlphaMode::Opaque) {
             info.alphaCutoff = material.alphaCutoff;
-            info.baseColor[3] = material.baseColor.w;
             std::optional<TextureHandle> mask =
                 MaterialTexture(model, material.opacityMap, TextureUsage::Opacity, embedded, modelName);
             // grey would cut out almost everything, use white
@@ -222,7 +225,7 @@ namespace assets {
         if (used.alphaMode != render::AlphaMode::Mask) {
             used.alphaCutoff = defaults.alphaCutoff;
         }
-        if (used.alphaMode != render::AlphaMode::Blend) {
+        if (used.alphaMode == render::AlphaMode::Opaque) {
             used.baseColor[3] = defaults.baseColor[3];
         }
 
@@ -251,16 +254,6 @@ namespace assets {
             std::string_view(reinterpret_cast<const char *>(words.data()), sizeof(words)));
     }
 
-    TextureHandle AssetCache::SolidColor(const render::MaterialDesc &material) {
-        const uint8_t red = ToByte(material.baseColor.x);
-        const uint8_t green = ToByte(material.baseColor.y);
-        const uint8_t blue = ToByte(material.baseColor.z);
-        if (red == 0 && green == 0 && blue == 0) { // files often say black for no colour
-            return m_gpu->UnloadedTexture();
-        }
-        return SolidColor(red, green, blue);
-    }
-
     TextureHandle AssetCache::SolidColor(uint8_t red, uint8_t green, uint8_t blue) {
         const uint32_t key = red | (green << 8) | (blue << 16);
         if (const auto it = m_solidColors.find(key); it != m_solidColors.end()) {
@@ -271,10 +264,6 @@ namespace assets {
                                                    std::format(L"Color/{:02X}{:02X}{:02X}", red, green, blue));
         m_solidColors.emplace(key, handle);
         return handle;
-    }
-
-    TextureHandle AssetCache::SolidColor(const DirectX::XMFLOAT3 &color) {
-        return SolidColor(ToByte(color.x), ToByte(color.y), ToByte(color.z));
     }
 
     TextureHandle AssetCache::CheckerboardTexture() {

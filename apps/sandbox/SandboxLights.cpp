@@ -33,7 +33,9 @@ namespace sandbox {
         }
 
         [[nodiscard]] render::MaterialHandle MarkerMaterial(assets::AssetCache &cache, const XMFLOAT3 &color) {
-            return cache.Material({.albedo = cache.SolidColor(color), .shading = render::Shading::Unlit});
+            return cache.Material({.albedo = cache.SolidColor(255, 255, 255),
+                                   .shading = render::Shading::Unlit,
+                                   .baseColor = {color.x, color.y, color.z, 1.0f}});
         }
     } // namespace
 

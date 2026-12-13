@@ -1,5 +1,6 @@
 // Tests loading models, textures and materials once each through the asset cache, with a fake renderer.
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -206,16 +207,17 @@ TEST(AssetCache, MaterialWithoutTextureGetsItsColour) {
     const Model &model = Load(cache, obj.Path());
 
     ASSERT_EQ(gpu.textures.size(), 1u);
-    const TextureData &colour = gpu.textures[0];
-    EXPECT_TRUE(colour.isSrgb);
-    ASSERT_EQ(colour.mips.size(), 1u);
-    EXPECT_EQ(colour.mips[0].width, 1u);
-    EXPECT_EQ(colour.pixels[0], std::byte{255});
-    EXPECT_EQ(colour.pixels[1], std::byte{128});
-    EXPECT_EQ(colour.pixels[2], std::byte{0});
+    const TextureData &white = gpu.textures[0];
+    ASSERT_EQ(white.mips.size(), 1u);
+    EXPECT_EQ(white.mips[0].width, 1u);
+    EXPECT_EQ(white.pixels[0], std::byte{255});
+    EXPECT_EQ(white.pixels[1], std::byte{255});
+    EXPECT_EQ(white.pixels[2], std::byte{255});
     ASSERT_EQ(model.parts.size(), 2u);
     EXPECT_EQ(model.parts[0].material, model.parts[1].material);
-    EXPECT_EQ(gpu.Material(model.parts[0].material).albedo, TextureHandle{.index = 1});
+    const MaterialInfo &material = gpu.Material(model.parts[0].material);
+    EXPECT_EQ(material.albedo, TextureHandle{.index = 1});
+    EXPECT_EQ(material.baseColor, (std::array{1.0f, 0.5f, 0.0f, 1.0f}));
 }
 
 TEST(AssetCache, BlackMaterialShowsTheGreyTexture) {
@@ -228,7 +230,9 @@ TEST(AssetCache, BlackMaterialShowsTheGreyTexture) {
 
     EXPECT_TRUE(gpu.textures.empty());
     ASSERT_FALSE(model.parts.empty());
-    EXPECT_EQ(gpu.Material(model.parts[0].material).albedo.index, FakeUploader::kUnloaded);
+    const MaterialInfo &material = gpu.Material(model.parts[0].material);
+    EXPECT_EQ(material.albedo.index, FakeUploader::kUnloaded);
+    EXPECT_EQ(material.baseColor, (std::array{1.0f, 1.0f, 1.0f, 1.0f}));
 }
 
 TEST(AssetCache, TextureFilesLoadOnceAndMissingOnesAreGrey) {
