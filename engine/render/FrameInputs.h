@@ -2,7 +2,7 @@
 #define D3D12_ENGINE_FRAMEINPUTS_H
 
 // This frame's data that the frame graph's passes read: the frame constants, the draws, the transparent objects,
-// the shadow view and the UI. It is valid only while the graph executes.
+// the shadow view, the tonemapping settings and the UI. It is valid only while the graph executes.
 
 #include <span>
 
@@ -21,6 +21,8 @@ namespace render {
         std::span<const std::span<const InstanceDraw>> drawSets; // static lists then moving objects
         std::span<const TransparentObject> transparentObjects;
         ShadowView shadow;
+        Tonemapper tonemapper = Tonemapper::Aces;
+        float exposureEv = 0.0f;
         ImDrawData *ui = nullptr;
     };
 } // namespace render
