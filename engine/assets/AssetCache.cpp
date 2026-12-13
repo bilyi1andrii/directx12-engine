@@ -1,8 +1,6 @@
 #include "assets/AssetCache.h"
 
-#include <algorithm>
 #include <array>
-#include <bit>
 #include <cfloat>
 #include <cstddef>
 #include <cstdint>
@@ -20,7 +18,7 @@
 #include "assets/ModelImporter.h"
 #include "assets/Paths.h"
 #include "assets/Primitives.h"
-#include "core/Assert.h"
+#include "core/Hash.h"
 #include "core/Log.h"
 #include "core/Timer.h"
 #include "core/Utf8.h"
@@ -32,8 +30,8 @@ namespace assets {
         using render::MaterialHandle;
         using render::TextureHandle;
 
-        [[nodiscard]] uint32_t FloatBits(float value) noexcept {
-            return value == 0.0f ? 0u : std::bit_cast<uint32_t>(value);
+        [[nodiscard]] uint32_t MapIndex(const std::optional<TextureHandle> &map) noexcept {
+            return map ? map->index : std::numeric_limits<uint32_t>::max();
         }
 
         [[nodiscard]] std::wstring_view UsageName(TextureUsage usage) noexcept {
@@ -259,25 +257,13 @@ namespace assets {
     }
 
     size_t AssetCache::MaterialInfoHash::operator()(const render::MaterialInfo &material) const noexcept {
-        const uint32_t flags = uint32_t{std::to_underlying(material.shading)} | (uint32_t{material.doubleSided} << 8) |
-                               (uint32_t{std::to_underlying(material.alphaMode)} << 16) |
-                               (uint32_t{material.packedMetallicRoughness} << 24);
-        const std::array plainWords{flags, material.albedo.index, material.opacityMap.index};
-        const std::array factors{material.alphaCutoff, material.metallic, material.roughness};
-        const std::array maps{material.metallicMap, material.roughnessMap, material.occlusionMap, material.emissiveMap};
-        const auto mapWord = [](const std::optional<TextureHandle> &map) {
-            return map ? map->index : std::numeric_limits<uint32_t>::max();
-        };
-
-        std::array<uint32_t, 17> words{};
-        auto out = std::ranges::copy(plainWords, words.begin()).out;
-        out = std::ranges::transform(factors, out, FloatBits).out;
-        out = std::ranges::transform(material.baseColor, out, FloatBits).out;
-        out = std::ranges::transform(material.emissive, out, FloatBits).out;
-        out = std::ranges::transform(maps, out, mapWord).out;
-        ENGINE_ASSERT(out == words.end());
-        return std::hash<std::string_view>{}(
-            std::string_view(reinterpret_cast<const char *>(words.data()), sizeof(words)));
+        const auto &[red, green, blue, alpha] = material.baseColor;
+        const auto &[emissiveRed, emissiveGreen, emissiveBlue] = material.emissive;
+        return core::HashAll(material.albedo.index, material.shading, material.doubleSided, red, green, blue, alpha,
+                       material.alphaMode, material.alphaCutoff, material.opacityMap.index, material.metallic,
+                       material.roughness, emissiveRed, emissiveGreen, emissiveBlue, MapIndex(material.metallicMap),
+                       MapIndex(material.roughnessMap), material.packedMetallicRoughness,
+                       MapIndex(material.occlusionMap), MapIndex(material.emissiveMap));
     }
 
     TextureHandle AssetCache::SolidColor(uint8_t red, uint8_t green, uint8_t blue) {

@@ -10,6 +10,7 @@ add_library(engine_core STATIC
         Error.h
         File.cpp
         File.h
+        Hash.h
         Input.cpp
         Input.h
         IntervalAverage.cpp

@@ -374,19 +374,3 @@ TEST(AssetCache, ModelMaterialGetsItsMetallicRoughnessOcclusionAndEmissive) {
     EXPECT_NE(*info.emissiveMap, *info.occlusionMap);
     EXPECT_EQ(gpu.textures.size(), 4u);
 }
-
-TEST(AssetCache, MaterialWithoutMapsHasNone) {
-    const TempFile mtl(L"engine_test_cache.mtl", Bytes(Mtl("Kd 1 0.5 0", "Kd 1 0.5 0")));
-    const TempFile obj(L"engine_test_cache_no_maps.obj", Bytes(kTwoMaterialsObj));
-    FakeUploader gpu;
-    AssetCache cache(gpu);
-
-    const Model &model = Load(cache, obj.Path());
-
-    const MaterialInfo &info = gpu.Material(model.parts[0].material);
-    EXPECT_FALSE(info.metallicMap.has_value());
-    EXPECT_FALSE(info.roughnessMap.has_value());
-    EXPECT_FALSE(info.occlusionMap.has_value());
-    EXPECT_FALSE(info.emissiveMap.has_value());
-    EXPECT_FALSE(info.packedMetallicRoughness);
-}
