@@ -75,11 +75,6 @@ namespace sandbox {
             if (const auto grid = parsed.find("grid"); grid != parsed.end()) {
                 save.gridCount = grid->value("count", 0u);
                 save.gridMode = grid->value("mode", std::string{});
-                for (const json &cube : grid->value("cubes", json::array())) {
-                    save.gridCubes.push_back(
-                        {.index = cube.at("index").get<uint32_t>(), .world = MatrixFromJson(cube.at("world"))});
-                }
-                save.removedGridCubes = grid->value("removed", std::vector<uint32_t>{});
             }
             for (const json &cube : parsed.value("cubes", json::array())) {
                 save.cubes.push_back(
@@ -101,13 +96,7 @@ namespace sandbox {
 
     std::expected<void, std::string> WriteSandboxSave(const fs::path &file, const SandboxSave &save,
                                                       const fs::path &root) {
-        json grid{{"count", save.gridCount},
-                  {"mode", save.gridMode},
-                  {"cubes", json::array()},
-                  {"removed", save.removedGridCubes}};
-        for (const SavedGridCube &cube : save.gridCubes) {
-            grid["cubes"].push_back({{"index", cube.index}, {"world", MatrixToJson(cube.world)}});
-        }
+        json grid{{"count", save.gridCount}, {"mode", save.gridMode}};
         json cubes = json::array();
         for (const SavedCube &cube : save.cubes) {
             cubes.push_back({{"name", cube.name}, {"world", MatrixToJson(cube.world)}});

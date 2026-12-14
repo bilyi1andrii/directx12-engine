@@ -16,11 +16,6 @@
 namespace sandbox {
     inline constexpr int kSaveVersion = 1;
 
-    struct SavedGridCube {
-        uint32_t index = 0;
-        DirectX::XMFLOAT4X4 world{};
-    };
-
     struct SavedCube {
         std::string name;
         DirectX::XMFLOAT4X4 world{};
@@ -34,8 +29,6 @@ namespace sandbox {
     struct SandboxSave {
         uint32_t gridCount = 0;
         std::string gridMode;
-        std::vector<SavedGridCube> gridCubes;
-        std::vector<uint32_t> removedGridCubes;
         std::vector<SavedCube> cubes;
         std::vector<std::string> removedCubes;
         std::vector<SavedModel> models;

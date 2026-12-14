@@ -76,11 +76,9 @@ TEST(SandboxSave, WrittenSaveReadsBackTheSame) {
     const TempFolder root(L"engine_test_save_root");
     const fs::path outside = fs::temp_directory_path() / L"elsewhere" / L"model.obj";
     SandboxSave save{.gridCount = 400, .gridMode = "dynamic"};
-    save.gridCubes.push_back({.index = 12, .world = Matrix(1.0f)});
     save.cubes.push_back({.name = "Orange cube", .world = Matrix(2.0f)});
     save.models.push_back({.path = root.Path() / L"assets" / L"замок" / L"scene.gltf", .world = Matrix(3.0f)});
     save.models.push_back({.path = outside, .world = Matrix(4.0f)});
-    save.removedGridCubes = {3, 7};
     save.removedCubes = {"Green cube"};
     save.removedModels = {root.Path() / L"assets" / L"town" / L"scene.gltf"};
     const fs::path file = root.Path() / L"saves" / L"sandbox.json";
@@ -91,9 +89,6 @@ TEST(SandboxSave, WrittenSaveReadsBackTheSame) {
     ASSERT_TRUE(read.has_value()) << read.error().message;
     EXPECT_EQ(read->gridCount, 400u);
     EXPECT_EQ(read->gridMode, "dynamic");
-    ASSERT_EQ(read->gridCubes.size(), 1u);
-    EXPECT_EQ(read->gridCubes[0].index, 12u);
-    ExpectEqual(read->gridCubes[0].world, Matrix(1.0f));
     ASSERT_EQ(read->cubes.size(), 1u);
     EXPECT_EQ(read->cubes[0].name, "Orange cube");
     ExpectEqual(read->cubes[0].world, Matrix(2.0f));
@@ -101,7 +96,6 @@ TEST(SandboxSave, WrittenSaveReadsBackTheSame) {
     EXPECT_EQ(read->models[0].path, (root.Path() / L"assets" / L"замок" / L"scene.gltf").lexically_normal());
     ExpectEqual(read->models[0].world, Matrix(3.0f));
     EXPECT_EQ(read->models[1].path, outside.lexically_normal());
-    EXPECT_EQ(read->removedGridCubes, (std::vector<uint32_t>{3, 7}));
     EXPECT_EQ(read->removedCubes, std::vector<std::string>{"Green cube"});
     EXPECT_EQ(read->removedModels,
               std::vector<fs::path>{(root.Path() / L"assets" / L"town" / L"scene.gltf").lexically_normal()});
@@ -146,7 +140,6 @@ TEST(SandboxSave, UnknownFieldsAreIgnoredAndSectionsAreOptional) {
 
     ASSERT_TRUE(read.has_value()) << read.error().message;
     EXPECT_EQ(read->gridCount, 0u);
-    EXPECT_TRUE(read->gridCubes.empty());
     EXPECT_TRUE(read->cubes.empty());
     EXPECT_TRUE(read->models.empty());
 }
