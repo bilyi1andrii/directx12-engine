@@ -5,6 +5,7 @@
 // in a fixed order: keys, camera, edits, windows, dropped files, then rendering. It saves the scene when it closes.
 
 #include <cstdint>
+#include <filesystem>
 #include <optional>
 #include <string>
 
@@ -75,6 +76,7 @@ namespace sandbox {
         SandboxGrid m_grid;
         SandboxModels m_models;
         SandboxCubes m_cubes;
+        std::optional<std::filesystem::path> m_skyFolder;
         std::optional<scene::ObjectId> m_selected;
         render::RendererSettings m_settings;
         std::string m_sceneInfo;

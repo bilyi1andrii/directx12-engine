@@ -77,6 +77,7 @@ TEST(SandboxSave, WrittenSaveReadsBackTheSame) {
     const fs::path outside = fs::temp_directory_path() / L"elsewhere" / L"model.obj";
     SandboxSave save{.gridCount = 400, .gridMode = "dynamic"};
     save.environment = render::LightEnvironment{.ambientStrength = 0.5f, .directional = {.enabled = false}};
+    save.sky = root.Path() / L"assets" / L"sky";
     save.lights = {
         {.name = "Spot light 1",
          .world = Matrix(5.0f),
@@ -97,6 +98,7 @@ TEST(SandboxSave, WrittenSaveReadsBackTheSame) {
     ASSERT_TRUE(read->environment.has_value());
     EXPECT_FLOAT_EQ(read->environment->ambientStrength, 0.5f);
     EXPECT_FALSE(read->environment->directional.enabled);
+    EXPECT_EQ(read->sky, (root.Path() / L"assets" / L"sky").lexically_normal());
     ASSERT_TRUE(read->lights.has_value());
     ASSERT_EQ(read->lights->size(), 1u);
     const sandbox::SavedLight &light = read->lights->front();
@@ -117,6 +119,7 @@ TEST(SandboxSave, WrittenSaveReadsBackTheSame) {
               std::vector<fs::path>{(root.Path() / L"assets" / L"town" / L"scene.gltf").lexically_normal()});
 
     const std::string text = ReadText(file);
+    EXPECT_NE(text.find(R"("sky": "assets/sky")"), std::string::npos) << text;
     EXPECT_NE(text.find(R"("assets/замок/scene.gltf")"), std::string::npos) << text;
     EXPECT_FALSE(fs::exists(fs::path(file) += L".tmp"));
 }

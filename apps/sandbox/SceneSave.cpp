@@ -138,6 +138,9 @@ namespace sandbox {
             if (const auto environment = parsed.find("environment"); environment != parsed.end()) {
                 save.environment = EnvironmentFromJson(*environment);
             }
+            if (const auto sky = parsed.find("sky"); sky != parsed.end()) {
+                save.sky = PathFromJson(sky->get<std::string>(), root);
+            }
             if (const auto lights = parsed.find("lights"); lights != parsed.end()) {
                 save.lights.emplace();
                 for (const json &light : *lights) {
@@ -182,6 +185,9 @@ namespace sandbox {
                       {"models", std::move(models)}, {"removedModels", std::move(removedModels)}};
         if (save.environment) {
             document["environment"] = EnvironmentToJson(*save.environment);
+        }
+        if (save.sky) {
+            document["sky"] = PathToJson(*save.sky, root);
         }
         if (save.lights) {
             json &lights = document["lights"] = json::array();

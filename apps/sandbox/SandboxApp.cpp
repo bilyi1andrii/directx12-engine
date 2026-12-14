@@ -46,6 +46,16 @@ namespace sandbox {
             return SmokeTestScript(*options.smokeTestFrames);
         }
 
+        std::optional<fs::path> SkyFolder(const SandboxOptions &options, const std::optional<SandboxSave> &saved) {
+            if (options.smokeTestFrames) {
+                return SmokeTestScript::WriteSkyFaces();
+            }
+            if (options.skyFolder) {
+                return fs::absolute(*options.skyFolder);
+            }
+            return saved ? saved->sky : std::nullopt;
+        }
+
         DirectX::XMFLOAT2 ViewportPx(const core::Window &window) {
             return {static_cast<float>(window.Width()), static_cast<float>(window.Height())};
         }
@@ -89,6 +99,12 @@ namespace sandbox {
         if (saved) {
             RestoreNamedCubes(m_scene, m_cubes.named, *saved);
         }
+        if (const std::optional<fs::path> sky = SkyFolder(options, saved)) {
+            SetSky(m_scene, m_assets, *sky);
+            if (m_scene.Environment().sky) {
+                m_skyFolder = sky;
+            }
+        }
         if (m_smokeTest) {
             m_selected = SmokeTestScript::InitialSelection(m_scene);
         }
@@ -128,7 +144,7 @@ namespace sandbox {
         }
 
         if (m_keepScene) {
-            WriteSave(m_scene, m_grid, m_cubes.named, m_models);
+            WriteSave(m_scene, m_grid, m_cubes.named, m_models, m_skyFolder);
         }
         return {.exitCode = window.ExitCode(), .framesRendered = m_framesRendered};
     }

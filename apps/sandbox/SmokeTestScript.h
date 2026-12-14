@@ -25,6 +25,8 @@ namespace sandbox {
 
         [[nodiscard]] static scene::ObjectId InitialSelection(const scene::Scene &scene);
 
+        [[nodiscard]] static std::filesystem::path WriteSkyFaces();
+
         void AfterFrame(uint64_t framesRendered, core::Window &window, render::RendererSettings &settings) const;
 
         [[nodiscard]] std::optional<std::filesystem::path> ModelToDrop(uint64_t framesRendered) const;

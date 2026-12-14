@@ -1,6 +1,7 @@
 #include "SandboxScene.h"
 
 #include <algorithm>
+#include <array>
 #include <set>
 #include <string>
 #include <string_view>
@@ -14,6 +15,8 @@
 #include "assets/ModelImporter.h"
 #include "assets/TextureLoader.h"
 #include "core/File.h"
+#include "core/Log.h"
+#include "core/Utf8.h"
 
 namespace fs = std::filesystem;
 
@@ -65,6 +68,24 @@ namespace sandbox {
         std::erase_if(newModels,
                       [&savedPaths](const fs::path &path) { return savedPaths.contains(path.lexically_normal()); });
         models.AddRow(newModels);
+    }
+
+    void SetSky(scene::Scene &scene, assets::AssetCache &assets, const fs::path &folder) {
+        constexpr std::array<std::wstring_view, 6> kFaceNames{L"px", L"nx", L"py", L"ny", L"pz", L"nz"};
+        std::array<fs::path, 6> faces;
+        std::error_code ec;
+        for (auto it = fs::directory_iterator(folder, ec); !ec && it != fs::directory_iterator(); it.increment(ec)) {
+            const auto face = std::ranges::find(kFaceNames, it->path().stem().native());
+            if (face != kFaceNames.end()) {
+                faces[static_cast<size_t>(face - kFaceNames.begin())] = it->path();
+            }
+        }
+        if (std::ranges::any_of(faces, &fs::path::empty)) {
+            core::LogWarning("Sky: {} needs the images px, nx, py, ny, pz and nz. Starting without a sky",
+                             core::ToUtf8(folder.native()));
+            return;
+        }
+        scene.Environment().sky = assets.LoadCubeTexture(faces);
     }
 
     SandboxCubes AddCubesAndLights(scene::Scene &scene, assets::AssetCache &assets, bool besideModels,

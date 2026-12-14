@@ -67,10 +67,11 @@ namespace sandbox {
     }
 
     void WriteSave(const scene::Scene &scene, const SandboxGrid &grid, std::span<const scene::ObjectId> namedCubes,
-                   const SandboxModels &models) {
+                   const SandboxModels &models, const std::optional<fs::path> &skyFolder) {
         SandboxSave save{.gridCount = grid.Count(),
                          .gridMode = std::string(apps::ToString(grid.Mode())),
                          .environment = scene.Environment(),
+                         .sky = skyFolder,
                          .lights = SceneLights(scene)};
         for (const scene::ObjectId id : namedCubes) {
             const scene::SceneObject &cube = scene.Object(id);
