@@ -43,6 +43,21 @@ float MaterialOcclusion(MaterialData material, SamplerState mapSampler, float2 u
     return occlusionTexture.Sample(mapSampler, uv).r;
 }
 
+float3 MaterialNormal(MaterialData material, SamplerState mapSampler, float2 uv, float3 N, float4 tangent)
+{
+    const float3 alongSurface = tangent.xyz - N * dot(N, tangent.xyz);
+    if (dot(alongSurface, alongSurface) < 1e-8f)
+    {
+        return N;
+    }
+    const float3 T = normalize(alongSurface);
+    const float3 alongV = tangent.w * cross(N, T);
+
+    Texture2D<float4> normalTexture = ResourceDescriptorHeap[material.normalMapIndex];
+    const float3 mapNormal = normalTexture.Sample(mapSampler, uv).xyz * 2.0f - 1.0f;
+    return normalize(mapNormal.x * T - mapNormal.y * alongV + mapNormal.z * N);
+}
+
 float3 MaterialEmissive(MaterialData material, SamplerState mapSampler, float2 uv)
 {
     Texture2D<float4> emissiveTexture = ResourceDescriptorHeap[material.emissiveMapIndex];

@@ -104,7 +104,7 @@ struct FrameConstants
     SpotLightData  spotLights[kMaxSpotLights];
 
     uint materialBufferIndex;
-    uint pad0;
+    uint normalMapping;
     uint pad1;
     uint pad2;
 };

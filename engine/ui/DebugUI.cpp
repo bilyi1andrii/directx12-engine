@@ -154,6 +154,7 @@ namespace ui {
                              static_cast<int>(kLightingModels.size()))) {
                 settings.lightingModel = static_cast<render::LightingModel>(lightingModel);
             }
+            ImGui::Checkbox("Normal maps", &settings.normalMapping);
 
             constexpr std::array<const char *, 4> kTonemappers{"None", "Reinhard", "ACES", "Uncharted 2"};
             static_assert(kTonemappers.size() == std::to_underlying(render::Tonemapper::Count));

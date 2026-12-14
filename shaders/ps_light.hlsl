@@ -59,12 +59,19 @@ float4 main(VSOutput input, bool isFrontFace : SV_IsFrontFace) : SV_Target
     clip(alpha - material.alphaCutoff); // drops pixel below cutoff
 #endif
 
-    float3 N = normalize(input.normal);
-    N = isFrontFace ? N : -N; // back faces of two-sided surfaces
+    const float3 meshN = normalize(input.normal);
+    float3 N = meshN;
+    if (g_frame.normalMapping != 0)
+    {
+        N = MaterialNormal(material, g_anisotropicWrap, input.uv, meshN, input.tangent);
+    }
+    const float faceSign = isFrontFace ? 1.0f : -1.0f; // back faces of two-sided surfaces
+    N *= faceSign;
     const float3 V = normalize(g_frame.cameraPosition - input.worldPosition);
 
     float3 lighting = g_frame.ambientColor * g_frame.ambientStrength;
-    lighting += DirectionalLight(N, V) * DirectionalShadow(g_shadow, g_shadowCompare, input.worldPosition, N);
+    lighting += DirectionalLight(N, V) *
+                DirectionalShadow(g_shadow, g_shadowCompare, input.worldPosition, meshN * faceSign);
     for (uint i = 0; i < g_frame.pointLightCount; ++i)
     {
         lighting += PointLight(g_frame.pointLights[i], N, input.worldPosition, V);

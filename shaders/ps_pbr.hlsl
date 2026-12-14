@@ -82,9 +82,15 @@ float4 main(VSOutput input, bool isFrontFace : SV_IsFrontFace) : SV_Target
 #endif
 
     const float2 metallicRoughness = MaterialMetallicRoughness(material, g_anisotropicWrap, input.uv);
+    const float3 meshN = normalize(input.normal);
+    float3 N = meshN;
+    if (g_frame.normalMapping != 0)
+    {
+        N = MaterialNormal(material, g_anisotropicWrap, input.uv, meshN, input.tangent);
+    }
+    const float faceSign = isFrontFace ? 1.0f : -1.0f;
     Surface surface;
-    surface.N = normalize(input.normal);
-    surface.N = isFrontFace ? surface.N : -surface.N;
+    surface.N = N * faceSign;
     surface.V = normalize(g_frame.cameraPosition - input.worldPosition);
     surface.albedo = albedoSample.rgb;
     surface.metallic = saturate(metallicRoughness.x);
@@ -96,7 +102,7 @@ float4 main(VSOutput input, bool isFrontFace : SV_IsFrontFace) : SV_Target
 
     const float3 sunRadiance = g_frame.directionalColor * g_frame.directionalStrength;
     color += CookTorrance(surface, -g_frame.directionalDirection, sunRadiance) *
-             DirectionalShadow(g_shadow, g_shadowCompare, input.worldPosition, surface.N);
+             DirectionalShadow(g_shadow, g_shadowCompare, input.worldPosition, meshN * faceSign);
     for (uint i = 0; i < g_frame.pointLightCount; ++i)
     {
         float3 L;
