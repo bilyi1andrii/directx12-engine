@@ -56,19 +56,39 @@ namespace sandbox {
                 }
             }
         }
+        for (const std::string &name : saved.removedCubes) {
+            for (const scene::ObjectId id : cubes) {
+                if (scene.Object(id).name == name) {
+                    scene.RemoveObject(id);
+                }
+            }
+        }
     }
 
     void WriteSave(const scene::Scene &scene, const SandboxGrid &grid, std::span<const scene::ObjectId> namedCubes,
                    const SandboxModels &models) {
         SandboxSave save{.gridCount = grid.Count(),
                          .gridMode = std::string(apps::ToString(grid.Mode())),
-                         .gridCubes = grid.MovedCubes()};
+                         .gridCubes = grid.MovedCubes(),
+                         .removedGridCubes = grid.RemovedCubes()};
         for (const scene::ObjectId id : namedCubes) {
             const scene::SceneObject &cube = scene.Object(id);
-            save.cubes.push_back({.name = cube.name, .world = cube.world});
+            if (cube.removed) {
+                save.removedCubes.push_back(cube.name);
+            } else {
+                save.cubes.push_back({.name = cube.name, .world = cube.world});
+            }
         }
         for (const PlacedModel &model : models.Placed()) {
             save.models.push_back({.path = model.path, .world = scene.Object(model.id).world});
+        }
+
+        const fs::path assets = (RepositoryRoot() / L"assets").lexically_normal();
+        for (const fs::path &path : models.Removed()) {
+            const fs::path relative = path.lexically_normal().lexically_relative(assets);
+            if (!relative.empty() && *relative.begin() != L"..") {
+                save.removedModels.push_back(path);
+            }
         }
 
         const fs::path file = SavePath();

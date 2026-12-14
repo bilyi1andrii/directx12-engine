@@ -100,6 +100,16 @@ namespace sandbox {
         return moved;
     }
 
+    std::vector<uint32_t> SandboxGrid::RemovedCubes() const {
+        std::vector<uint32_t> removed;
+        for (uint32_t i = 0; i < CubeCount(); ++i) {
+            if (m_scene.Object(Cube(i)).removed) {
+                removed.push_back(i);
+            }
+        }
+        return removed;
+    }
+
     void SandboxGrid::LoadDroppedTexture(const fs::path &path) {
         core::Timer timer;
         const std::string name = core::ToUtf8(path.filename().wstring());
@@ -132,7 +142,7 @@ namespace sandbox {
     }
 
     void SandboxGrid::RestoreMovedCubes(const SandboxSave &saved) {
-        if (saved.gridCubes.empty()) {
+        if (saved.gridCubes.empty() && saved.removedGridCubes.empty()) {
             return;
         }
         if (m_mode == apps::GridMode::Dynamic && saved.gridCount == m_count) {
@@ -141,9 +151,14 @@ namespace sandbox {
                     m_scene.SetObjectWorld(Cube(cube.index), cube.world);
                 }
             }
+            for (const uint32_t index : saved.removedGridCubes) {
+                if (index < CubeCount()) {
+                    m_scene.RemoveObject(Cube(index));
+                }
+            }
         } else {
             LogInfo("Scene: {} saved grid cubes left out (they belong to a dynamic grid of {} cubes)",
-                    saved.gridCubes.size(), saved.gridCount);
+                    saved.gridCubes.size() + saved.removedGridCubes.size(), saved.gridCount);
         }
     }
 } // namespace sandbox

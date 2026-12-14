@@ -35,6 +35,8 @@ namespace ui {
         float cameraSpeedScale = 1.0f;
     };
 
+    enum class SelectionAction : uint8_t { None, Moved, Delete };
+
     class DebugUI {
     public:
         explicit DebugUI(const core::Window &window);
@@ -65,8 +67,8 @@ namespace ui {
 
         void ShowRendererWindow(const FrameStats &stats, render::RendererSettings &settings);
 
-        // true if position edited
-        [[nodiscard]] bool ShowSelectionWindow(std::string_view name, DirectX::XMFLOAT3 &position, bool movable);
+        [[nodiscard]] SelectionAction ShowSelectionWindow(std::string_view name, DirectX::XMFLOAT3 &position,
+                                                          bool movable);
 
         void ShowEmptySelectionWindow();
 
