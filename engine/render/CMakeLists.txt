@@ -33,6 +33,8 @@ add_library(engine_render STATIC
         passes/OpaquePass.h
         passes/ShadowPass.cpp
         passes/ShadowPass.h
+        passes/SkyPass.cpp
+        passes/SkyPass.h
         passes/TonemapPass.cpp
         passes/TonemapPass.h
         passes/TransparentPass.cpp

@@ -57,6 +57,11 @@ struct TonemapConstants
     float exposure; // linear, 2^EV
 };
 
+struct SkyConstants
+{
+    uint skyIndex;
+};
+
 static const uint kMaxPointLights = 8;
 static const uint kMaxSpotLights = 4;
 

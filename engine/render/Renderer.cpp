@@ -59,7 +59,7 @@ namespace render {
           m_transients(m_device.Native(), m_allocator, m_rtvAllocator, m_dsvAllocator, m_bindlessHeap),
           m_pipelines(m_device.Native(), core::ExecutableDirectory() / L"shaders"),
           m_resources(m_device.Native(), m_allocator, m_upload, m_queue, m_bindlessHeap), m_shadow(m_pipelines),
-          m_opaque(m_pipelines), m_transparent(m_pipelines), m_tonemap(m_pipelines),
+          m_opaque(m_pipelines), m_sky(m_pipelines), m_transparent(m_pipelines), m_tonemap(m_pipelines),
           m_graph(m_pipelines.RootSignature(), m_profiler) {
         m_frames.reserve(rhi::kFramesInFlight);
         for (uint32_t i = 0; i < rhi::kFramesInFlight; ++i) {
@@ -142,9 +142,12 @@ namespace render {
         m_dynamicInstances.AppendTransparent(list, m_resources, view.view, m_transparentObjects);
         SortBackToFront(m_transparentObjects);
 
-        const GraphKey key{.width = m_swapChain.Width(), .height = m_swapChain.Height(), .ui = m_ui != nullptr};
-        if (m_graphKey != key) { // first frame, resize, UI on
-            BuildGraph();
+        const GraphKey key{.width = m_swapChain.Width(),
+                           .height = m_swapChain.Height(),
+                           .ui = m_ui != nullptr,
+                           .sky = lights.environment.sky.has_value()};
+        if (m_graphKey != key) {
+            BuildGraph(key);
             m_graphKey = key;
         }
 
@@ -164,11 +167,12 @@ namespace render {
                                  .lightingModel = m_settings.lightingModel,
                                  .tonemapper = m_settings.tonemapper,
                                  .exposureEv = m_settings.exposureEv,
+                                 .skyIndex = lights.environment.sky.value_or(TextureHandle{}).index,
                                  .ui = ui};
         m_graph.Execute(m_context, CurrentFrame(), imports, inputs);
     }
 
-    void Renderer::BuildGraph() {
+    void Renderer::BuildGraph(const GraphKey &key) {
         m_graph.Reset();
         m_backBuffer = m_graph.Import("BackBuffer", fg::Access::Present, fg::Access::Present);
         const FgTexture sceneDepth = m_graph.CreateTexture("SceneDepth", {.width = m_swapChain.Width(),
@@ -191,9 +195,12 @@ namespace render {
 
         m_shadow.AddTo(m_graph, shadowMap, m_resources);
         m_opaque.AddTo(m_graph, sceneColor, sceneDepth, shadowMap, m_resources);
+        if (key.sky) {
+            m_sky.AddTo(m_graph, sceneColor, sceneDepth);
+        }
         m_transparent.AddTo(m_graph, sceneColor, sceneDepth, shadowMap, m_resources);
         m_tonemap.AddTo(m_graph, sceneColor, m_backBuffer, kBackBufferSrgbView);
-        if (m_ui) {
+        if (key.ui) {
             AddUiPass(m_graph, m_backBuffer, kBackBufferUnormView, *m_ui);
         }
         m_graph.Compile(m_transients, CurrentFrame());

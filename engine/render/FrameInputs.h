@@ -24,6 +24,7 @@ namespace render {
         LightingModel lightingModel = LightingModel::Pbr;
         Tonemapper tonemapper = Tonemapper::Aces;
         float exposureEv = 0.0f;
+        uint32_t skyIndex = 0;
         ImDrawData *ui = nullptr;
     };
 } // namespace render
