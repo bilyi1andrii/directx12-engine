@@ -1,17 +1,20 @@
 #ifndef D3D12_ENGINE_SCENESAVE_H
 #define D3D12_ENGINE_SCENESAVE_H
 
-// Reads and writes saves/sandbox.json: where the models and cubes the user moved stand, and which ones were deleted.
+// Reads and writes saves/sandbox.json: where the models and cubes the user moved stand, which ones were deleted, and
+// the lights.
 
 #include <cstdint>
 #include <expected>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <vector>
 
 #include <DirectXMath.h>
 
 #include "core/Error.h"
+#include "renderdata/Lights.h"
 
 namespace sandbox {
     inline constexpr int kSaveVersion = 1;
@@ -26,9 +29,17 @@ namespace sandbox {
         DirectX::XMFLOAT4X4 world{};
     };
 
+    struct SavedLight {
+        std::string name;
+        DirectX::XMFLOAT4X4 world{};
+        render::LocalLight light;
+    };
+
     struct SandboxSave {
         uint32_t gridCount = 0;
         std::string gridMode;
+        std::optional<render::LightEnvironment> environment;
+        std::optional<std::vector<SavedLight>> lights;
         std::vector<SavedCube> cubes;
         std::vector<std::string> removedCubes;
         std::vector<SavedModel> models;

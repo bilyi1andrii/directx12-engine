@@ -76,6 +76,11 @@ TEST(SandboxSave, WrittenSaveReadsBackTheSame) {
     const TempFolder root(L"engine_test_save_root");
     const fs::path outside = fs::temp_directory_path() / L"elsewhere" / L"model.obj";
     SandboxSave save{.gridCount = 400, .gridMode = "dynamic"};
+    save.environment = render::LightEnvironment{.ambientStrength = 0.5f, .directional = {.enabled = false}};
+    save.lights = {
+        {.name = "Spot light 1",
+         .world = Matrix(5.0f),
+         .light = {.type = render::LightType::Spot, .color = {1.0f, 0.5f, 0.0f}, .outerAngleDegrees = 40.0f}}};
     save.cubes.push_back({.name = "Orange cube", .world = Matrix(2.0f)});
     save.models.push_back({.path = root.Path() / L"assets" / L"замок" / L"scene.gltf", .world = Matrix(3.0f)});
     save.models.push_back({.path = outside, .world = Matrix(4.0f)});
@@ -89,6 +94,17 @@ TEST(SandboxSave, WrittenSaveReadsBackTheSame) {
     ASSERT_TRUE(read.has_value()) << read.error().message;
     EXPECT_EQ(read->gridCount, 400u);
     EXPECT_EQ(read->gridMode, "dynamic");
+    ASSERT_TRUE(read->environment.has_value());
+    EXPECT_FLOAT_EQ(read->environment->ambientStrength, 0.5f);
+    EXPECT_FALSE(read->environment->directional.enabled);
+    ASSERT_TRUE(read->lights.has_value());
+    ASSERT_EQ(read->lights->size(), 1u);
+    const sandbox::SavedLight &light = read->lights->front();
+    EXPECT_EQ(light.name, "Spot light 1");
+    ExpectEqual(light.world, Matrix(5.0f));
+    EXPECT_EQ(light.light.type, render::LightType::Spot);
+    EXPECT_FLOAT_EQ(light.light.color.y, 0.5f);
+    EXPECT_FLOAT_EQ(light.light.outerAngleDegrees, 40.0f);
     ASSERT_EQ(read->cubes.size(), 1u);
     EXPECT_EQ(read->cubes[0].name, "Orange cube");
     ExpectEqual(read->cubes[0].world, Matrix(2.0f));
@@ -134,12 +150,14 @@ TEST(SandboxSave, OtherVersionIsUnsupported) {
 }
 
 TEST(SandboxSave, UnknownFieldsAreIgnoredAndSectionsAreOptional) {
-    const TempFile file(L"engine_test_save_extra.json", Bytes(SaveJson("1", R"(, "lights": [1, 2], "camera": {})")));
+    const TempFile file(L"engine_test_save_extra.json", Bytes(SaveJson("1", R"(, "notes": [1, 2], "camera": {})")));
 
     const auto read = ReadSandboxSave(file.Path(), {});
 
     ASSERT_TRUE(read.has_value()) << read.error().message;
     EXPECT_EQ(read->gridCount, 0u);
+    EXPECT_FALSE(read->environment.has_value());
+    EXPECT_FALSE(read->lights.has_value());
     EXPECT_TRUE(read->cubes.empty());
     EXPECT_TRUE(read->models.empty());
 }
