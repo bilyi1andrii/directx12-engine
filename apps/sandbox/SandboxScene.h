@@ -28,7 +28,8 @@ namespace sandbox {
     void AddDefaultModels(SandboxModels &models, const SandboxOptions &options,
                           const std::optional<SandboxSave> &saved);
 
-    [[nodiscard]] SandboxCubes AddCubesAndLights(scene::Scene &scene, assets::AssetCache &assets, bool besideModels);
+    [[nodiscard]] SandboxCubes AddCubesAndLights(scene::Scene &scene, assets::AssetCache &assets, bool besideModels,
+                                                 const std::optional<SandboxSave> &saved);
 } // namespace sandbox
 
 #endif // D3D12_ENGINE_SANDBOXSCENE_H

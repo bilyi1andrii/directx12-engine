@@ -84,7 +84,7 @@ namespace sandbox {
         } else {
             AddDefaultModels(m_models, options, saved);
         }
-        m_cubes = AddCubesAndLights(m_scene, m_assets, !m_models.Empty());
+        m_cubes = AddCubesAndLights(m_scene, m_assets, !m_models.Empty(), saved);
         AddMaterialWall(m_scene, m_assets, m_grid.FarEdgeZ() + kMaterialWallGap);
         if (saved) {
             RestoreNamedCubes(m_scene, m_cubes.named, *saved);

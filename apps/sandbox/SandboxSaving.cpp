@@ -6,6 +6,7 @@
 #include <system_error>
 #include <utility>
 
+#include "SandboxLights.h"
 #include "SandboxScene.h"
 #include "common/GridSetup.h"
 #include "core/Error.h"
@@ -67,7 +68,10 @@ namespace sandbox {
 
     void WriteSave(const scene::Scene &scene, const SandboxGrid &grid, std::span<const scene::ObjectId> namedCubes,
                    const SandboxModels &models) {
-        SandboxSave save{.gridCount = grid.Count(), .gridMode = std::string(apps::ToString(grid.Mode()))};
+        SandboxSave save{.gridCount = grid.Count(),
+                         .gridMode = std::string(apps::ToString(grid.Mode())),
+                         .environment = scene.Environment(),
+                         .lights = SceneLights(scene)};
         for (const scene::ObjectId id : namedCubes) {
             const scene::SceneObject &cube = scene.Object(id);
             if (cube.removed) {
