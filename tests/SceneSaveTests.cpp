@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <vector>
 
 #include <DirectXMath.h>
 #include <gtest/gtest.h>
@@ -79,6 +80,9 @@ TEST(SandboxSave, WrittenSaveReadsBackTheSame) {
     save.cubes.push_back({.name = "Orange cube", .world = Matrix(2.0f)});
     save.models.push_back({.path = root.Path() / L"assets" / L"замок" / L"scene.gltf", .world = Matrix(3.0f)});
     save.models.push_back({.path = outside, .world = Matrix(4.0f)});
+    save.removedGridCubes = {3, 7};
+    save.removedCubes = {"Green cube"};
+    save.removedModels = {root.Path() / L"assets" / L"town" / L"scene.gltf"};
     const fs::path file = root.Path() / L"saves" / L"sandbox.json";
 
     ASSERT_TRUE(WriteSandboxSave(file, save, root.Path()).has_value());
@@ -97,6 +101,10 @@ TEST(SandboxSave, WrittenSaveReadsBackTheSame) {
     EXPECT_EQ(read->models[0].path, (root.Path() / L"assets" / L"замок" / L"scene.gltf").lexically_normal());
     ExpectEqual(read->models[0].world, Matrix(3.0f));
     EXPECT_EQ(read->models[1].path, outside.lexically_normal());
+    EXPECT_EQ(read->removedGridCubes, (std::vector<uint32_t>{3, 7}));
+    EXPECT_EQ(read->removedCubes, std::vector<std::string>{"Green cube"});
+    EXPECT_EQ(read->removedModels,
+              std::vector<fs::path>{(root.Path() / L"assets" / L"town" / L"scene.gltf").lexically_normal()});
 
     const std::string text = ReadText(file);
     EXPECT_NE(text.find(R"("assets/замок/scene.gltf")"), std::string::npos) << text;
