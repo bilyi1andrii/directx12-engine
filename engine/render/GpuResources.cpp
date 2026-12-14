@@ -109,20 +109,20 @@ namespace render {
     }
 
     TextureHandle GpuResources::CreateTexture(const TextureData &data, std::wstring_view name) {
-        std::array<rhi::TextureMipData, D3D12_REQ_MIP_LEVELS> mips{};
+        std::array<rhi::TextureSubresourceData, rhi::kMaxTextureSubresources> subresources{};
         const std::span<const std::byte> pixels(data.pixels);
         for (size_t i = 0; i < data.mips.size(); ++i) {
             const TextureMip &mip = data.mips[i];
-            mips[i] = {.width = mip.width,
-                       .height = mip.height,
-                       .rowPitch = mip.rowPitch,
-                       .pixels = pixels.subspan(mip.offset, mip.slicePitch)};
+            subresources[i] = {.width = mip.width,
+                               .height = mip.height,
+                               .rowPitch = mip.rowPitch,
+                               .pixels = pixels.subspan(mip.offset, mip.slicePitch)};
         }
 
         PrepareUpload(pixels.size_bytes());
         rhi::Texture texture = rhi::Texture::Create(m_device, m_allocator, m_upload, m_bindlessHeap,
-                                                    static_cast<DXGI_FORMAT>(data.dxgiFormat),
-                                                    std::span(mips).first(data.mips.size()), name);
+                                                    static_cast<DXGI_FORMAT>(data.dxgiFormat), data.faces,
+                                                    std::span(subresources).first(data.mips.size()), name);
         const TextureHandle handle{.index = texture.BindlessIndex()}; // handle is bindless slot
         m_textures.emplace(handle.index, std::move(texture));
         return handle;

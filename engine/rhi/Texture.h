@@ -1,8 +1,8 @@
 #ifndef D3D12_ENGINE_TEXTURE_H
 #define D3D12_ENGINE_TEXTURE_H
 
-// A 2D texture with all its mips in GPU memory, uploaded through a batch and read by shaders through its bindless
-// slot. It is freed with a frame, after the GPU has finished with it.
+// A 2D texture or a cubemap with all its mips in GPU memory, uploaded through a batch and read by shaders through its
+// bindless slot. It is freed with a frame, after the GPU has finished with it.
 
 #include <cstddef>
 #include <cstdint>
@@ -17,7 +17,9 @@ namespace rhi {
     class FrameContext;
     class UploadContext;
 
-    struct TextureMipData {
+    inline constexpr uint32_t kMaxTextureSubresources = 6 * D3D12_REQ_MIP_LEVELS;
+
+    struct TextureSubresourceData {
         uint32_t width = 0;
         uint32_t height = 0;
         uint64_t rowPitch = 0; // bytes
@@ -35,8 +37,9 @@ namespace rhi {
         Texture &operator=(Texture &&) = delete;
 
         [[nodiscard]] static Texture Create(NativeDevice *device, Allocator &allocator, UploadContext &upload,
-                                            BindlessHeap &heap, DXGI_FORMAT format,
-                                            std::span<const TextureMipData> mips, std::wstring_view name);
+                                            BindlessHeap &heap, DXGI_FORMAT format, uint32_t faces,
+                                            std::span<const TextureSubresourceData> subresources,
+                                            std::wstring_view name);
 
         void Destroy(FrameContext &frame, BindlessHeap &heap);
 
