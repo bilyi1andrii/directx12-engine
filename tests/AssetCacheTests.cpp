@@ -57,11 +57,17 @@ namespace {
             return MaterialHandle{.index = static_cast<uint32_t>(materials.size() - 1)};
         }
 
+        void ReleaseMesh(std::span<const MeshHandle>) override { ++meshReleases; }
+
+        void ReleaseTexture(TextureHandle texture) override { releasedTextures.push_back(texture); }
+
         [[nodiscard]] const MaterialInfo &Material(MaterialHandle handle) const { return materials.at(handle.index); }
 
         static constexpr uint32_t kUnloaded = 0;
         int meshUploads = 0;
+        int meshReleases = 0;
         std::vector<TextureData> textures;
+        std::vector<TextureHandle> releasedTextures;
         std::vector<MaterialInfo> materials{MaterialInfo{}};
 
     private:
@@ -257,6 +263,45 @@ TEST(AssetCache, TextureFilesLoadOnceAndMissingOnesAreGrey) {
               FakeUploader::kUnloaded);
     EXPECT_EQ(gpu.textures.size(), 1u);
     EXPECT_EQ(cache.TextureCount(), 1u);
+}
+
+TEST(AssetCache, UnloadingAModelKeepsTexturesAnotherModelUses) {
+    const TempFile tga(L"engine_test_cache_shared.tga", Tga2x2());
+    const TempFile mtl(L"engine_test_cache.mtl", Bytes(Mtl("map_Kd engine_test_cache_shared.tga",
+                                                           "map_Kd engine_test_cache_shared.tga\nKd 1 0 0")));
+    const TempFile first(L"engine_test_cache_unload_a.obj", Bytes(kTwoMaterialsObj));
+    const TempFile second(L"engine_test_cache_unload_b.obj", Bytes(kTwoMaterialsObj));
+    FakeUploader gpu;
+    AssetCache cache(gpu);
+    const TextureHandle texture = gpu.Material(Load(cache, first.Path()).parts[0].material).albedo;
+    (void)Load(cache, second.Path());
+
+    cache.UnloadModel(first.Path());
+    EXPECT_EQ(gpu.meshReleases, 1);
+    EXPECT_TRUE(gpu.releasedTextures.empty());
+
+    cache.UnloadModel(second.Path());
+    EXPECT_EQ(gpu.meshReleases, 2);
+    EXPECT_EQ(gpu.releasedTextures, std::vector{texture});
+
+    (void)Load(cache, first.Path());
+    EXPECT_EQ(gpu.meshUploads, 3);
+    EXPECT_EQ(gpu.textures.size(), 2u) << "the released texture was not loaded again";
+}
+
+TEST(AssetCache, TextureTheAppLoadedStaysAfterItsModelUnloads) {
+    const TempFile tga(L"engine_test_cache_app.tga", Tga2x2());
+    const TempFile mtl(L"engine_test_cache.mtl",
+                       Bytes(Mtl("map_Kd engine_test_cache_app.tga", "map_Kd engine_test_cache_app.tga")));
+    const TempFile obj(L"engine_test_cache_unload_app.obj", Bytes(kTwoMaterialsObj));
+    FakeUploader gpu;
+    AssetCache cache(gpu);
+    (void)Load(cache, obj.Path());
+    (void)cache.LoadTexture(tga.Path(), TextureUsage::Diffuse);
+
+    cache.UnloadModel(obj.Path());
+
+    EXPECT_TRUE(gpu.releasedTextures.empty());
 }
 
 TEST(AssetCache, EqualMaterialsShareAHandle) {

@@ -14,6 +14,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 #include "assets/TextureLoader.h"
 #include "core/Error.h"
@@ -35,6 +36,8 @@ namespace assets {
         AssetCache &operator=(AssetCache &&) = delete;
 
         [[nodiscard]] std::expected<const render::Model *, core::Error> LoadModel(const std::filesystem::path &path);
+
+        void UnloadModel(const std::filesystem::path &path);
 
         [[nodiscard]] const render::Model &CubeModel(render::TextureHandle texture);
 
@@ -58,7 +61,32 @@ namespace assets {
             [[nodiscard]] size_t operator()(const render::MaterialInfo &material) const noexcept;
         };
 
-        [[nodiscard]] render::MaterialHandle MaterialFromFile(const render::ModelData &model,
+        struct CachedModel {
+            render::Model model;
+            std::vector<render::MeshHandle> meshes;
+            std::vector<render::MaterialInfo> materials;
+        };
+
+        struct MaterialUse {
+            render::MaterialHandle handle;
+            uint32_t models = 0;
+            bool pinned = false;
+        };
+
+        struct TextureUse {
+            uint32_t materials = 0;
+            std::wstring key;
+        };
+
+        using Materials = std::unordered_map<render::MaterialInfo, MaterialUse, MaterialInfoHash>;
+
+        [[nodiscard]] Materials::value_type &AddMaterial(const render::MaterialInfo &material);
+
+        [[nodiscard]] render::TextureHandle LoadFileTexture(const std::filesystem::path &path, TextureUsage usage);
+
+        void ReleaseTextureUse(render::TextureHandle texture);
+
+        [[nodiscard]] Materials::value_type &MaterialFromFile(const render::ModelData &model,
                                                               const render::MaterialDesc &material,
                                                               EmbeddedTextures &embedded, std::wstring_view modelName);
 
@@ -69,7 +97,7 @@ namespace assets {
         [[nodiscard]] render::TextureHandle CreateTexture(const render::TextureData &data, std::wstring_view name);
 
         render::GpuUploader *m_gpu;
-        std::unordered_map<std::wstring, render::Model> m_models;
+        std::unordered_map<std::wstring, CachedModel> m_models;
         std::optional<render::MeshHandle> m_cubeMesh;
         std::unordered_map<uint32_t, render::Model> m_cubeModels;
         std::optional<render::MeshHandle> m_sphereMesh;
@@ -77,7 +105,8 @@ namespace assets {
         // path and usage, one file can be colour and data
         std::unordered_map<std::wstring, render::TextureHandle> m_textures;
         std::unordered_map<uint32_t, render::TextureHandle> m_solidColors;
-        std::unordered_map<render::MaterialInfo, render::MaterialHandle, MaterialInfoHash> m_materials;
+        Materials m_materials;
+        std::unordered_map<uint32_t, TextureUse> m_modelTextures;
         std::optional<render::TextureHandle> m_checkerboard;
         size_t m_createdTextures = 0;
     };
