@@ -6,7 +6,9 @@
 
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 #include <DirectXMath.h>
@@ -93,6 +95,10 @@ namespace render {
 
         [[nodiscard]] MaterialHandle CreateMaterial(const MaterialInfo &material) override;
 
+        void ReleaseMesh(std::span<const MeshHandle> submeshes) override;
+
+        void ReleaseTexture(TextureHandle texture) override;
+
         [[nodiscard]] StaticListHandle CreateStaticList(const RenderList &list, std::wstring_view name);
 
         [[nodiscard]] const GpuMesh &Mesh(MeshHandle handle) const { return m_meshes[handle.index]; }
@@ -110,6 +116,8 @@ namespace render {
 
         // only release, at shutdown after flush
         void DestroyAll(rhi::FrameContext &frame) noexcept;
+
+        void DestroyReleased(rhi::FrameContext &frame) noexcept;
 
         void UploadPendingMaterials();
 
@@ -130,10 +138,12 @@ namespace render {
         rhi::CommandQueue &m_queue;
         rhi::BindlessHeap &m_bindlessHeap;
 
-        // append-only, nothing freed before DestroyAll
+        // indices never reused, released ones keep their entry
         std::vector<GpuGeometry> m_geometries;
         std::vector<GpuMesh> m_meshes;
-        std::vector<rhi::Texture> m_textures;
+        std::unordered_map<uint32_t, rhi::Texture> m_textures;
+        std::vector<rhi::Buffer> m_releasedBuffers;
+        std::vector<rhi::Texture> m_releasedTextures;
         TextureHandle m_unloadedTexture;
         TextureHandle m_whiteTexture;
         std::vector<MaterialInfo> m_materials;

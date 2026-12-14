@@ -1,8 +1,9 @@
 #ifndef D3D12_ENGINE_GPUUPLOADER_H
 #define D3D12_ENGINE_GPUUPLOADER_H
 
-// What loading assets needs from the renderer: creating meshes, textures and materials.
+// What loading assets needs from the renderer: creating meshes, textures and materials, and releasing them.
 
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -26,7 +27,11 @@ namespace render {
 
         [[nodiscard]] virtual MaterialHandle CreateMaterial(const MaterialInfo &material) = 0;
 
-    // protected copy prevents slicing through base
+        virtual void ReleaseMesh(std::span<const MeshHandle> submeshes) = 0;
+
+        virtual void ReleaseTexture(TextureHandle texture) = 0;
+
+        // protected copy prevents slicing through base
     protected:
         GpuUploader() = default;
         GpuUploader(const GpuUploader &) = default;

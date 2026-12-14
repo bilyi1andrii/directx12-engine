@@ -120,8 +120,18 @@ namespace render {
                                                     static_cast<DXGI_FORMAT>(data.dxgiFormat),
                                                     std::span(mips).first(data.mips.size()), name);
         const TextureHandle handle{.index = texture.BindlessIndex()}; // handle is bindless slot
-        m_textures.push_back(std::move(texture));
+        m_textures.emplace(handle.index, std::move(texture));
         return handle;
+    }
+
+    void GpuResources::ReleaseMesh(std::span<const MeshHandle> submeshes) {
+        GpuGeometry &geometry = m_geometries[m_meshes[submeshes.front().index].geometry];
+        m_releasedBuffers.push_back(std::move(geometry.vertices));
+        m_releasedBuffers.push_back(std::move(geometry.indices));
+    }
+
+    void GpuResources::ReleaseTexture(TextureHandle texture) {
+        m_releasedTextures.push_back(std::move(m_textures.extract(texture.index).mapped()));
     }
 
     MaterialHandle GpuResources::CreateMaterial(const MaterialInfo &material) {
@@ -188,7 +198,8 @@ namespace render {
     }
 
     void GpuResources::DestroyAll(rhi::FrameContext &frame) noexcept {
-        for (rhi::Texture &texture : m_textures) {
+        DestroyReleased(frame);
+        for (auto &[index, texture] : m_textures) {
             texture.Destroy(frame, m_bindlessHeap);
         }
         m_textures.clear();
@@ -214,6 +225,17 @@ namespace render {
             }
         }
         m_staticLists.clear();
+    }
+
+    void GpuResources::DestroyReleased(rhi::FrameContext &frame) noexcept {
+        for (rhi::Buffer &buffer : m_releasedBuffers) {
+            buffer.Destroy(frame);
+        }
+        m_releasedBuffers.clear();
+        for (rhi::Texture &texture : m_releasedTextures) {
+            texture.Destroy(frame, m_bindlessHeap);
+        }
+        m_releasedTextures.clear();
     }
 
     void GpuResources::UploadPendingMaterials() {
