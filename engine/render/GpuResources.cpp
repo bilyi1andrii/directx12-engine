@@ -31,7 +31,8 @@ namespace render {
         constexpr uint32_t kMaterialCapacity = 16384;
         constexpr uint32_t kMaterialStride = sizeof(gpu::MaterialData);
 
-        [[nodiscard]] gpu::MaterialData PackMaterial(const MaterialInfo &material, TextureHandle white) {
+        [[nodiscard]] gpu::MaterialData PackMaterial(const MaterialInfo &material, TextureHandle white,
+                                                     TextureHandle flatNormal) {
             const auto &[red, green, blue, alpha] = material.baseColor;
             const auto &[emissiveRed, emissiveGreen, emissiveBlue] = material.emissive;
             const auto mapIndex = [white](const std::optional<TextureHandle> &map) {
@@ -48,6 +49,7 @@ namespace render {
                     .roughnessMapIndex = mapIndex(material.roughnessMap),
                     .occlusionMapIndex = mapIndex(material.occlusionMap),
                     .emissiveMapIndex = mapIndex(material.emissiveMap),
+                    .normalMapIndex = material.normalMap.value_or(flatNormal).index,
                     .flags = material.packedMetallicRoughness ? gpu::kMaterialPackedMetallicRoughness : 0u};
         }
     } // namespace
@@ -63,8 +65,10 @@ namespace render {
     }
 
     void GpuResources::CreateDefaults() {
-        m_unloadedTexture = CreateSolidColorTexture(100, 100, 100, L"Fallback/Unloaded (grey)");
-        m_whiteTexture = CreateSolidColorTexture(255, 255, 255, L"Fallback/White");
+        m_unloadedTexture = CreateSolidColorTexture(100, 100, 100, true, L"Fallback/Unloaded (grey)");
+        m_whiteTexture = CreateSolidColorTexture(255, 255, 255, true, L"Fallback/White");
+        // straight out of the surface, linear so 128 stays the middle
+        m_flatNormalTexture = CreateSolidColorTexture(128, 128, 255, false, L"Fallback/Flat normal");
         m_materialTable.emplace(
             rhi::Buffer::CreateEmpty(m_allocator, uint64_t{kMaterialCapacity} * kMaterialStride, L"Material table"));
         m_materialTableIndex = m_bindlessHeap.Allocate();
@@ -73,7 +77,7 @@ namespace render {
 
         const MaterialInfo fallback{.albedo = m_unloadedTexture};
         m_materials.push_back(fallback); // material 0, default handle draws grey
-        m_pendingMaterialRows.push_back(PackMaterial(fallback, m_whiteTexture));
+        m_pendingMaterialRows.push_back(PackMaterial(fallback, m_whiteTexture, m_flatNormalTexture));
         UploadPendingMaterials();
     }
 
@@ -144,7 +148,7 @@ namespace render {
             throw std::length_error(std::format("The material table is full ({} materials)", kMaterialCapacity));
         }
         m_materials.push_back(material);
-        m_pendingMaterialRows.push_back(PackMaterial(material, m_whiteTexture));
+        m_pendingMaterialRows.push_back(PackMaterial(material, m_whiteTexture, m_flatNormalTexture));
         return MaterialHandle{.index = static_cast<uint32_t>(m_materials.size() - 1)};
     }
 
@@ -205,6 +209,7 @@ namespace render {
         m_textures.clear();
         m_unloadedTexture = {};
         m_whiteTexture = {};
+        m_flatNormalTexture = {};
         m_materials.clear();
         m_pendingMaterialRows.clear();
         if (m_materialTable) {
@@ -270,11 +275,11 @@ namespace render {
         }
     }
 
-    TextureHandle GpuResources::CreateSolidColorTexture(uint8_t red, uint8_t green, uint8_t blue,
+    TextureHandle GpuResources::CreateSolidColorTexture(uint8_t red, uint8_t green, uint8_t blue, bool srgb,
                                                         std::wstring_view name) {
         const TextureData data{
-            .dxgiFormat = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB,
-            .isSrgb = true,
+            .dxgiFormat = static_cast<uint32_t>(srgb ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM),
+            .isSrgb = srgb,
             .mips = {TextureMip{.width = 1, .height = 1, .offset = 0, .rowPitch = 4, .slicePitch = 4}},
             .pixels = {std::byte{red}, std::byte{green}, std::byte{blue}, std::byte{255}},
         };

@@ -71,7 +71,8 @@ namespace assets {
             visit(material.albedo);
             visit(material.opacityMap);
             for (const std::optional<TextureHandle> &map :
-                 {material.metallicMap, material.roughnessMap, material.occlusionMap, material.emissiveMap}) {
+                 {material.metallicMap, material.roughnessMap, material.occlusionMap, material.emissiveMap,
+                  material.normalMap}) {
                 if (map) {
                     visit(*map);
                 }
@@ -236,6 +237,7 @@ namespace assets {
         info.packedMetallicRoughness = material.packedMetallicRoughness && info.metallicMap.has_value();
         info.occlusionMap = dataMap(material.ambientOcclusion, TextureUsage::AmbientOcclusion);
         info.emissiveMap = dataMap(material.emissive, TextureUsage::Emissive);
+        info.normalMap = dataMap(material.normal, TextureUsage::Normals);
         if (albedo) {
             info.albedo = *albedo;
         } else if (factor.x == 0.0f && factor.y == 0.0f && factor.z == 0.0f) { // files often say black for no colour
@@ -318,11 +320,12 @@ namespace assets {
     size_t AssetCache::MaterialInfoHash::operator()(const render::MaterialInfo &material) const noexcept {
         const auto &[red, green, blue, alpha] = material.baseColor;
         const auto &[emissiveRed, emissiveGreen, emissiveBlue] = material.emissive;
-        return core::HashAll(
-            material.albedo.index, material.shading, material.doubleSided, red, green, blue, alpha, material.alphaMode,
-            material.alphaCutoff, material.opacityMap.index, material.metallic, material.roughness, emissiveRed,
-            emissiveGreen, emissiveBlue, MapIndex(material.metallicMap), MapIndex(material.roughnessMap),
-            material.packedMetallicRoughness, MapIndex(material.occlusionMap), MapIndex(material.emissiveMap));
+        return core::HashAll(material.albedo.index, material.shading, material.doubleSided, red, green, blue, alpha,
+                             material.alphaMode, material.alphaCutoff, material.opacityMap.index, material.metallic,
+                             material.roughness, emissiveRed, emissiveGreen, emissiveBlue,
+                             MapIndex(material.metallicMap), MapIndex(material.roughnessMap),
+                             material.packedMetallicRoughness, MapIndex(material.occlusionMap),
+                             MapIndex(material.emissiveMap), MapIndex(material.normalMap));
     }
 
     TextureHandle AssetCache::SolidColor(uint8_t red, uint8_t green, uint8_t blue) {

@@ -129,7 +129,7 @@ namespace render {
         // opens upload batch
         void PrepareUpload(uint64_t bytes);
 
-        [[nodiscard]] TextureHandle CreateSolidColorTexture(uint8_t red, uint8_t green, uint8_t blue,
+        [[nodiscard]] TextureHandle CreateSolidColorTexture(uint8_t red, uint8_t green, uint8_t blue, bool srgb,
                                                             std::wstring_view name);
 
         rhi::NativeDevice *m_device;
@@ -146,6 +146,7 @@ namespace render {
         std::vector<rhi::Texture> m_releasedTextures;
         TextureHandle m_unloadedTexture;
         TextureHandle m_whiteTexture;
+        TextureHandle m_flatNormalTexture;
         std::vector<MaterialInfo> m_materials;
         std::vector<gpu::MaterialData> m_pendingMaterialRows;
         std::optional<rhi::Buffer> m_materialTable;

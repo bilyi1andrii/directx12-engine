@@ -40,8 +40,9 @@ struct MaterialData
     uint   roughnessMapIndex;
     uint   occlusionMapIndex;
     uint   emissiveMapIndex;
+    uint   normalMapIndex;
     uint   flags;
-    uint   pad[15];
+    uint   pad[14];
 };
 
 static const uint kTonemapNone = 0;
