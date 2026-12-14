@@ -16,7 +16,7 @@ struct VSInput
     float3 position : POSITION;
     float2 uv       : TEXCOORD;
     float3 normal   : NORMAL;
-    float3 tangent  : TANGENT;
+    float4 tangent  : TANGENT;
 };
 
 [RootSignature(GLOBAL_ROOT_SIGNATURE)]
@@ -40,7 +40,7 @@ VSOutput main(VSInput input, uint instanceId : SV_InstanceID)
     const float3 axisZ = world[2].xyz;
     output.normal = normalize(input.normal.x * cross(axisY, axisZ) + input.normal.y * cross(axisZ, axisX) +
                               input.normal.z * cross(axisX, axisY));
-    output.tangent = normalize(mul(float4(input.tangent, 0.0f), world).xyz);
+    output.tangent = float4(normalize(mul(float4(input.tangent.xyz, 0.0f), world).xyz), input.tangent.w);
     output.worldPosition = worldPosition.xyz;
     return output;
 }

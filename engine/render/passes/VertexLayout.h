@@ -42,7 +42,7 @@ namespace render {
         D3D12_INPUT_ELEMENT_DESC{
             .SemanticName = "TANGENT",
             .SemanticIndex = 0,
-            .Format = DXGI_FORMAT_R32G32B32_FLOAT,
+            .Format = DXGI_FORMAT_R32G32B32A32_FLOAT,
             .InputSlot = 0,
             .AlignedByteOffset = offsetof(Vertex, tangent),
             .InputSlotClass = D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,

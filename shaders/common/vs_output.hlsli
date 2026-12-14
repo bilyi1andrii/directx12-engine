@@ -8,7 +8,7 @@ struct VSOutput
     float4 position      : SV_Position;
     float2 uv            : TEXCOORD;
     float3 normal        : NORMAL;         // world space
-    float3 tangent       : TANGENT;        // world space
+    float4 tangent       : TANGENT;        // world space
     float3 worldPosition : WORLD_POSITION;
 };
 

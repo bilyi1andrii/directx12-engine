@@ -11,6 +11,7 @@
 #include <string_view>
 #include <variant>
 
+#include <DirectXMath.h>
 #include <gtest/gtest.h>
 
 #include "TestFiles.h"
@@ -187,6 +188,53 @@ TEST(ImportModel, ReadsObj) {
         EXPECT_EQ(vertex.tangent.x, 1.0f);
         EXPECT_EQ(vertex.tangent.y, 0.0f);
         EXPECT_EQ(vertex.tangent.z, 0.0f);
+    }
+}
+
+TEST(ImportModel, BitangentPointsAlongVAlsoWhenUvsAreMirrored) {
+    using namespace DirectX;
+    const TempFile file(L"engine_test_mirrored_uvs.obj", Bytes("v 0 0 0\n"
+                                                               "v 1 0 0\n"
+                                                               "v 0 1 0\n"
+                                                               "vt 0 0\n"
+                                                               "vt 1 0\n"
+                                                               "vt 0 1\n"
+                                                               "vt 1 1\n"
+                                                               "o plain\n"
+                                                               "f 1/1 2/2 3/3\n"
+                                                               "o mirrored\n"
+                                                               "f 1/2 2/1 3/4\n"));
+
+    const auto result = ImportModel(file.Path());
+
+    ASSERT_TRUE(result.has_value()) << result.error().message;
+    const auto &mesh = result->mesh;
+    ASSERT_EQ(mesh.submeshes.size(), 2u);
+    float firstHandedness = 0.0f;
+    for (const auto &submesh : mesh.submeshes) {
+        ASSERT_EQ(submesh.indexCount, 3u);
+        const auto corner = [&](uint32_t i) -> const render::Vertex & {
+            return mesh.vertices[submesh.baseVertex + mesh.indices[submesh.firstIndex + i]];
+        };
+        const render::Vertex &a = corner(0);
+        const XMVECTOR edge1 = XMLoadFloat3(&corner(1).position) - XMLoadFloat3(&a.position);
+        const XMVECTOR edge2 = XMLoadFloat3(&corner(2).position) - XMLoadFloat3(&a.position);
+        const float du1 = corner(1).uv.x - a.uv.x;
+        const float dv1 = corner(1).uv.y - a.uv.y;
+        const float du2 = corner(2).uv.x - a.uv.x;
+        const float dv2 = corner(2).uv.y - a.uv.y;
+        const XMVECTOR growingV = (edge2 * du1 - edge1 * du2) / (du1 * dv2 - du2 * dv1);
+        for (uint32_t i = 0; i < 3; ++i) {
+            const render::Vertex &vertex = corner(i);
+            const XMVECTOR bitangent =
+                XMVector3Cross(XMLoadFloat3(&vertex.normal), XMLoadFloat4(&vertex.tangent)) * vertex.tangent.w;
+            EXPECT_GT(XMVectorGetX(XMVector3Dot(bitangent, growingV)), 0.0f) << "submesh " << submesh.firstIndex;
+        }
+        if (firstHandedness == 0.0f) {
+            firstHandedness = a.tangent.w;
+        } else {
+            EXPECT_EQ(a.tangent.w, -firstHandedness);
+        }
     }
 }
 
