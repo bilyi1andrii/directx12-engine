@@ -117,6 +117,12 @@ namespace sandbox {
 
             if (m_smokeTest) {
                 m_smokeTest->AfterFrame(m_framesRendered, window, m_settings);
+                if (const auto model = m_smokeTest->ModelToDrop(m_framesRendered)) {
+                    m_models.AddDropped(*model, std::nullopt);
+                }
+                if (m_smokeTest->DeletesModel(m_framesRendered)) {
+                    DeleteObject(m_models.Placed().back().id);
+                }
             }
         }
 
@@ -206,7 +212,7 @@ namespace sandbox {
                                .cpuRecordMs = m_frameTimes.CpuRecordMs(),
                                .gpuTotalMs = m_frameTimes.GpuTotalMs(),
                                .gpuPasses = m_frameTimes.GpuPasses(),
-                               .objectCount = m_scene.Objects().size(),
+                               .objectCount = m_scene.ObjectCount(),
                                .sceneInfo = m_sceneInfo,
                                .cameraPosition = m_camera.position,
                                .cameraSpeedScale = m_cameraController.SpeedScale()},
@@ -214,8 +220,15 @@ namespace sandbox {
         if (m_selected) {
             const scene::SceneObject &object = m_scene.Object(*m_selected);
             DirectX::XMFLOAT3 position = m_scene.ObjectPosition(*m_selected);
-            if (ui.ShowSelectionWindow(object.name, position, object.mobility == scene::Mobility::Movable)) {
+            switch (ui.ShowSelectionWindow(object.name, position, object.mobility == scene::Mobility::Movable)) {
+            case ui::SelectionAction::Moved:
                 m_scene.SetObjectPosition(*m_selected, position);
+                break;
+            case ui::SelectionAction::Delete:
+                DeleteObject(*m_selected);
+                break;
+            case ui::SelectionAction::None:
+                break;
             }
         } else {
             ui.ShowEmptySelectionWindow();
@@ -226,6 +239,18 @@ namespace sandbox {
             RecolorMarker(m_scene, m_assets, *m_selected);
         }
         return ui.Render();
+    }
+
+    void SandboxApp::DeleteObject(scene::ObjectId id) {
+        LogInfo("Deleted: {}", m_scene.Object(id).name);
+        m_scene.RemoveObject(id);
+        m_models.Remove(id);
+        if (m_selected == id) {
+            m_selected.reset();
+        }
+        if (m_cubes.spinning == id) {
+            m_cubes.spinning.reset();
+        }
     }
 
     void SandboxApp::LoadDroppedFiles() {
