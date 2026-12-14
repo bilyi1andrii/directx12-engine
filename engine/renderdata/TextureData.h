@@ -8,7 +8,7 @@
 #include <vector>
 
 namespace render {
-    struct TextureMip {
+    struct TextureSubresource {
         uint32_t width = 0;
         uint32_t height = 0;
         uint64_t offset = 0;     // bytes
@@ -19,8 +19,8 @@ namespace render {
     struct TextureData {
         uint32_t dxgiFormat = 0; // DXGI_FORMAT
         bool isSrgb = false;
-        uint32_t faces = 1;           // 6 for a cubemap: +X, -X, +Y, -Y, +Z, -Z
-        std::vector<TextureMip> mips;
+        uint32_t faces = 1; // 6 for a cubemap: +X, -X, +Y, -Y, +Z, -Z
+        std::vector<TextureSubresource> subresources;
         std::vector<std::byte> pixels;
     };
 } // namespace render

@@ -22,7 +22,7 @@ namespace assets {
         using core::Error;
         using core::ErrorCode;
         using render::TextureData;
-        using render::TextureMip;
+        using render::TextureSubresource;
 
         constexpr size_t kMaxTextureSide = 16384; // D3D12 limit
 
@@ -95,11 +95,11 @@ namespace assets {
             data.dxgiFormat = static_cast<uint32_t>(image.GetMetadata().format);
             data.isSrgb = DirectX::IsSRGB(image.GetMetadata().format);
             data.faces = static_cast<uint32_t>(image.GetMetadata().arraySize);
-            data.mips.reserve(image.GetImageCount());
+            data.subresources.reserve(image.GetImageCount());
             for (size_t face = 0; face < data.faces; ++face) {
                 for (size_t level = 0; level < image.GetMetadata().mipLevels; ++level) {
                     const DirectX::Image &mip = *image.GetImage(level, face, 0);
-                    data.mips.push_back(TextureMip{
+                    data.subresources.push_back(TextureSubresource{
                         .width = static_cast<uint32_t>(mip.width),
                         .height = static_cast<uint32_t>(mip.height),
                         .offset = static_cast<uint64_t>(mip.pixels - image.GetPixels()), // into pixels

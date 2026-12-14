@@ -40,7 +40,7 @@ namespace rhi {
         std::array<UINT64, kMaxTextureSubresources> rowSizes{};
         UINT64 totalBytes = 0;
 
-        // where each mip and row go in staging, GPU wants rows 256-byte aligned
+        // where each subresource and row go in staging, GPU wants rows 256-byte aligned
         device->GetCopyableFootprints(&desc, 0, subresourceCount, 0, footprints.data(), rowCounts.data(),
                                       rowSizes.data(), &totalBytes);
 

@@ -214,8 +214,8 @@ TEST(AssetCache, MaterialWithoutTextureGetsItsColour) {
 
     ASSERT_EQ(gpu.textures.size(), 1u);
     const TextureData &white = gpu.textures[0];
-    ASSERT_EQ(white.mips.size(), 1u);
-    EXPECT_EQ(white.mips[0].width, 1u);
+    ASSERT_EQ(white.subresources.size(), 1u);
+    EXPECT_EQ(white.subresources[0].width, 1u);
     EXPECT_EQ(white.pixels[0], std::byte{255});
     EXPECT_EQ(white.pixels[1], std::byte{255});
     EXPECT_EQ(white.pixels[2], std::byte{255});
