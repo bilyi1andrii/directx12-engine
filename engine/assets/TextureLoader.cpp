@@ -46,10 +46,11 @@ namespace assets {
         [[nodiscard]] std::expected<TextureData, Error> FinishTexture(DirectX::ScratchImage image, TextureUsage usage,
                                                                       std::string_view source) {
             const DirectX::TexMetadata &metadata = image.GetMetadata();
-            if (metadata.dimension != DirectX::TEX_DIMENSION_TEXTURE2D || metadata.arraySize != 1 ||
+            const bool cube = metadata.IsCubemap() && metadata.arraySize == 6;
+            if (metadata.dimension != DirectX::TEX_DIMENSION_TEXTURE2D || (metadata.arraySize != 1 && !cube) ||
                 metadata.depth != 1) {
                 return std::unexpected(Error{ErrorCode::UnsupportedFormat,
-                                             std::format("{}: only plain 2D textures are supported", source)});
+                                             std::format("{}: only 2D textures and cubemaps are supported", source)});
             }
             if (metadata.width > kMaxTextureSide || metadata.height > kMaxTextureSide) {
                 return std::unexpected(Error{ErrorCode::UnsupportedFormat,
@@ -82,7 +83,8 @@ namespace assets {
             if (generateMips) {
                 DirectX::ScratchImage withMips;
                 const HRESULT hr =
-                    DirectX::GenerateMipMaps(*image.GetImage(0, 0, 0), DirectX::TEX_FILTER_FORCE_NON_WIC, 0, withMips);
+                    DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(),
+                                             DirectX::TEX_FILTER_FORCE_NON_WIC, 0, withMips);
                 if (FAILED(hr)) {
                     return std::unexpected(ErrorFromHResult(hr, source));
                 }
@@ -92,20 +94,41 @@ namespace assets {
             TextureData data;
             data.dxgiFormat = static_cast<uint32_t>(image.GetMetadata().format);
             data.isSrgb = DirectX::IsSRGB(image.GetMetadata().format);
-            data.mips.reserve(image.GetMetadata().mipLevels);
-            for (size_t level = 0; level < image.GetMetadata().mipLevels; ++level) {
-                const DirectX::Image &mip = *image.GetImage(level, 0, 0);
-                data.mips.push_back(TextureMip{
-                    .width = static_cast<uint32_t>(mip.width),
-                    .height = static_cast<uint32_t>(mip.height),
-                    .offset = static_cast<uint64_t>(mip.pixels - image.GetPixels()), // into pixels
-                    .rowPitch = mip.rowPitch,
-                    .slicePitch = mip.slicePitch,
-                });
+            data.faces = static_cast<uint32_t>(image.GetMetadata().arraySize);
+            data.mips.reserve(image.GetImageCount());
+            for (size_t face = 0; face < data.faces; ++face) {
+                for (size_t level = 0; level < image.GetMetadata().mipLevels; ++level) {
+                    const DirectX::Image &mip = *image.GetImage(level, face, 0);
+                    data.mips.push_back(TextureMip{
+                        .width = static_cast<uint32_t>(mip.width),
+                        .height = static_cast<uint32_t>(mip.height),
+                        .offset = static_cast<uint64_t>(mip.pixels - image.GetPixels()), // into pixels
+                        .rowPitch = mip.rowPitch,
+                        .slicePitch = mip.slicePitch,
+                    });
+                }
             }
             const auto *pixels = reinterpret_cast<const std::byte *>(image.GetPixels());
             data.pixels.assign(pixels, pixels + image.GetPixelsSize());
             return data;
+        }
+
+        [[nodiscard]] std::expected<DirectX::ScratchImage, Error> DecodeFile(const fs::path &path) {
+            const std::wstring extension = LowerCaseExtension(path);
+            DirectX::ScratchImage image;
+            HRESULT hr = S_OK;
+            if (extension == L".dds") {
+                hr = DirectX::LoadFromDDSFile(path.c_str(), DirectX::DDS_FLAGS_NONE, nullptr, image);
+            } else if (extension == L".tga") {
+                hr = DirectX::LoadFromTGAFile(path.c_str(), DirectX::TGA_FLAGS_IGNORE_SRGB, nullptr, image);
+            } else {
+                hr = DirectX::LoadFromWICFile(
+                    path.c_str(), DirectX::WIC_FLAGS_IGNORE_SRGB | DirectX::WIC_FLAGS_FORCE_RGB, nullptr, image);
+            }
+            if (FAILED(hr)) {
+                return std::unexpected(ErrorFromHResult(hr, core::ToUtf8(path.native())));
+            }
+            return image;
         }
     } // namespace
 
@@ -124,24 +147,40 @@ namespace assets {
     }
 
     std::expected<render::TextureData, core::Error> ImportTexture(const fs::path &path, TextureUsage usage) {
-        const std::string source = core::ToUtf8(path.native());
-        const std::wstring extension = LowerCaseExtension(path);
+        std::expected<DirectX::ScratchImage, Error> image = DecodeFile(path);
+        if (!image) {
+            return std::unexpected(std::move(image.error()));
+        }
+        return FinishTexture(std::move(*image), usage, core::ToUtf8(path.native()));
+    }
 
-        DirectX::ScratchImage image;
-        HRESULT hr = S_OK;
-        // file's own sRGB flag ignored, usage decides
-        if (extension == L".dds") {
-            hr = DirectX::LoadFromDDSFile(path.c_str(), DirectX::DDS_FLAGS_NONE, nullptr, image);
-        } else if (extension == L".tga") {
-            hr = DirectX::LoadFromTGAFile(path.c_str(), DirectX::TGA_FLAGS_IGNORE_SRGB, nullptr, image);
-        } else {
-            hr = DirectX::LoadFromWICFile(path.c_str(), DirectX::WIC_FLAGS_IGNORE_SRGB | DirectX::WIC_FLAGS_FORCE_RGB,
-                                          nullptr, image);
+    std::expected<render::TextureData, core::Error> ImportCubeTexture(std::span<const fs::path, 6> faces,
+                                                                      TextureUsage usage) {
+        const std::string source = core::ToUtf8(faces[0].parent_path().native());
+        DirectX::ScratchImage cube;
+        for (size_t face = 0; face < faces.size(); ++face) {
+            std::expected<DirectX::ScratchImage, Error> image = DecodeFile(faces[face]);
+            if (!image) {
+                return std::unexpected(std::move(image.error()));
+            }
+            const DirectX::TexMetadata &metadata = image->GetMetadata();
+            if (face == 0) {
+                const HRESULT hr = cube.InitializeCube(metadata.format, metadata.width, metadata.height, 1, 1);
+                if (FAILED(hr)) {
+                    return std::unexpected(ErrorFromHResult(hr, source));
+                }
+            }
+            const DirectX::Image &target = *cube.GetImage(0, face, 0);
+            if (metadata.width != metadata.height || metadata.width != target.width ||
+                metadata.height != target.height || metadata.format != target.format || image->GetImageCount() != 1) {
+                return std::unexpected(Error{ErrorCode::UnsupportedFormat,
+                                             std::format("{}: cubemap faces must be square, one image each, and "
+                                                         "of the same size and format",
+                                                         source)});
+            }
+            std::memcpy(target.pixels, image->GetPixels(), target.slicePitch);
         }
-        if (FAILED(hr)) {
-            return std::unexpected(ErrorFromHResult(hr, source));
-        }
-        return FinishTexture(std::move(image), usage, source);
+        return FinishTexture(std::move(cube), usage, source);
     }
 
     std::expected<render::TextureData, core::Error>
