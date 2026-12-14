@@ -70,7 +70,7 @@ namespace sandbox {
         models.AddRow(newModels);
     }
 
-    void SetSky(scene::Scene &scene, assets::AssetCache &assets, const fs::path &folder) {
+    bool SetSky(scene::Scene &scene, assets::AssetCache &assets, const fs::path &folder) {
         constexpr std::array<std::wstring_view, 6> kFaceNames{L"px", L"nx", L"py", L"ny", L"pz", L"nz"};
         std::array<fs::path, 6> faces;
         std::error_code ec;
@@ -81,11 +81,14 @@ namespace sandbox {
             }
         }
         if (std::ranges::any_of(faces, &fs::path::empty)) {
-            core::LogWarning("Sky: {} needs the images px, nx, py, ny, pz and nz. Starting without a sky",
-                             core::ToUtf8(folder.native()));
-            return;
+            core::LogWarning("Sky: {} needs the images px, nx, py, ny, pz and nz", core::ToUtf8(folder.native()));
+            return false;
         }
-        scene.Environment().sky = assets.LoadCubeTexture(faces);
+        const std::optional<render::TextureHandle> sky = assets.LoadCubeTexture(faces);
+        if (sky) {
+            scene.Environment().sky = sky;
+        }
+        return sky.has_value();
     }
 
     SandboxCubes AddCubesAndLights(scene::Scene &scene, assets::AssetCache &assets, bool besideModels,

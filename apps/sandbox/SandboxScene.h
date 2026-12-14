@@ -28,7 +28,7 @@ namespace sandbox {
     void AddDefaultModels(SandboxModels &models, const SandboxOptions &options,
                           const std::optional<SandboxSave> &saved);
 
-    void SetSky(scene::Scene &scene, assets::AssetCache &assets, const std::filesystem::path &folder);
+    [[nodiscard]] bool SetSky(scene::Scene &scene, assets::AssetCache &assets, const std::filesystem::path &folder);
 
     [[nodiscard]] SandboxCubes AddCubesAndLights(scene::Scene &scene, assets::AssetCache &assets, bool besideModels,
                                                  const std::optional<SandboxSave> &saved);

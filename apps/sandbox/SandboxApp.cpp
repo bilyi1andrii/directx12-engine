@@ -4,6 +4,7 @@
 #include <cmath>
 #include <filesystem>
 #include <string_view>
+#include <system_error>
 
 #include <DirectXMath.h>
 #include <Windows.h>
@@ -100,10 +101,7 @@ namespace sandbox {
             RestoreNamedCubes(m_scene, m_cubes.named, *saved);
         }
         if (const std::optional<fs::path> sky = SkyFolder(options, saved)) {
-            SetSky(m_scene, m_assets, *sky);
-            if (m_scene.Environment().sky) {
-                m_skyFolder = sky;
-            }
+            LoadSky(*sky);
         }
         if (m_smokeTest) {
             m_selected = SmokeTestScript::InitialSelection(m_scene);
@@ -272,8 +270,20 @@ namespace sandbox {
 
     void SandboxApp::LoadDroppedFiles() {
         for (const apps::DroppedFile &drop : m_shell.TakeDroppedFiles()) {
-            LoadDroppedFile(drop.path, scene::IntersectHorizontalPlane(PickRay(drop.x, drop.y), apps::kGridTop), m_grid,
-                            m_models);
+            std::error_code ec;
+            if (fs::is_directory(drop.path, ec)) {
+                LogInfo("Dropped {}: loading the sky...", core::ToUtf8(drop.path.filename().wstring()));
+                LoadSky(drop.path);
+            } else {
+                LoadDroppedFile(drop.path, scene::IntersectHorizontalPlane(PickRay(drop.x, drop.y), apps::kGridTop),
+                                m_grid, m_models);
+            }
+        }
+    }
+
+    void SandboxApp::LoadSky(const fs::path &folder) {
+        if (SetSky(m_scene, m_assets, folder)) {
+            m_skyFolder = folder;
         }
     }
 

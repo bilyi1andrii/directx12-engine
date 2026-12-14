@@ -60,6 +60,7 @@ namespace sandbox {
         [[nodiscard]] ImDrawData *ShowWindows();
         void DeleteObject(scene::ObjectId id);
         void LoadDroppedFiles();
+        void LoadSky(const std::filesystem::path &folder);
         void RenderFrame(const render::FrameView &view, ImDrawData *uiDrawData);
 
         [[nodiscard]] scene::Ray PickRay(int32_t x, int32_t y) const;
