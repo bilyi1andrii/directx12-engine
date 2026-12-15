@@ -1,14 +1,16 @@
 #ifndef D3D12_ENGINE_LIGHTS_H
 #define D3D12_ENGINE_LIGHTS_H
 
-// The lights of a frame: the sun-like directional light, the ambient and specular settings,
-// and the point and spot lights placed in the scene.
+// The lights of a frame: the sun-like directional light, the ambient and specular settings, the sky, and the point
+// and spot lights placed in the scene.
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 #include <DirectXMath.h>
 
+#include "renderdata/Handles.h"
 #include "renderdata/Model.h"
 
 namespace render {
@@ -25,6 +27,7 @@ namespace render {
         DirectX::XMFLOAT3 specularColor{1.0f, 1.0f, 1.0f};
         float shininess = 128.0f;
         DirectionalLight directional;
+        std::optional<TextureHandle> sky;
     };
 
     enum class LightType : uint8_t { Point, Spot };

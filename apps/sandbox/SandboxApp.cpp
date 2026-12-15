@@ -4,6 +4,7 @@
 #include <cmath>
 #include <filesystem>
 #include <string_view>
+#include <system_error>
 
 #include <DirectXMath.h>
 #include <Windows.h>
@@ -44,6 +45,16 @@ namespace sandbox {
                 return std::nullopt;
             }
             return SmokeTestScript(*options.smokeTestFrames);
+        }
+
+        std::optional<fs::path> SkyFolder(const SandboxOptions &options, const std::optional<SandboxSave> &saved) {
+            if (options.smokeTestFrames) {
+                return SmokeTestScript::WriteSkyFaces();
+            }
+            if (options.skyFolder) {
+                return fs::absolute(*options.skyFolder);
+            }
+            return saved ? saved->sky : std::nullopt;
         }
 
         DirectX::XMFLOAT2 ViewportPx(const core::Window &window) {
@@ -89,6 +100,9 @@ namespace sandbox {
         if (saved) {
             RestoreNamedCubes(m_scene, m_cubes.named, *saved);
         }
+        if (const std::optional<fs::path> sky = SkyFolder(options, saved)) {
+            LoadSky(*sky);
+        }
         if (m_smokeTest) {
             m_selected = SmokeTestScript::InitialSelection(m_scene);
         }
@@ -128,7 +142,7 @@ namespace sandbox {
         }
 
         if (m_keepScene) {
-            WriteSave(m_scene, m_grid, m_cubes.named, m_models);
+            WriteSave(m_scene, m_grid, m_cubes.named, m_models, m_skyFolder);
         }
         return {.exitCode = window.ExitCode(), .framesRendered = m_framesRendered};
     }
@@ -256,8 +270,20 @@ namespace sandbox {
 
     void SandboxApp::LoadDroppedFiles() {
         for (const apps::DroppedFile &drop : m_shell.TakeDroppedFiles()) {
-            LoadDroppedFile(drop.path, scene::IntersectHorizontalPlane(PickRay(drop.x, drop.y), apps::kGridTop), m_grid,
-                            m_models);
+            std::error_code ec;
+            if (fs::is_directory(drop.path, ec)) {
+                LogInfo("Dropped {}: loading the sky...", core::ToUtf8(drop.path.filename().wstring()));
+                LoadSky(drop.path);
+            } else {
+                LoadDroppedFile(drop.path, scene::IntersectHorizontalPlane(PickRay(drop.x, drop.y), apps::kGridTop),
+                                m_grid, m_models);
+            }
+        }
+    }
+
+    void SandboxApp::LoadSky(const fs::path &folder) {
+        if (SetSky(m_scene, m_assets, folder)) {
+            m_skyFolder = folder;
         }
     }
 

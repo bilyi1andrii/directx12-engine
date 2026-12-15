@@ -30,6 +30,7 @@
 #include "render/TransientTexturePool.h"
 #include "render/passes/OpaquePass.h"
 #include "render/passes/ShadowPass.h"
+#include "render/passes/SkyPass.h"
 #include "render/passes/TonemapPass.h"
 #include "render/passes/TransparentPass.h"
 #include "renderdata/FrameView.h"
@@ -91,6 +92,7 @@ namespace render {
             uint32_t width = 0;
             uint32_t height = 0;
             bool ui = false;
+            bool sky = false;
 
             friend bool operator==(const GraphKey &, const GraphKey &) = default;
         };
@@ -98,7 +100,7 @@ namespace render {
         // same slot as two frames ago
         [[nodiscard]] rhi::FrameContext &CurrentFrame() { return m_frames[m_frameNumber % rhi::kFramesInFlight]; }
 
-        void BuildGraph();
+        void BuildGraph(const GraphKey &key);
 
         void DestroyResources() noexcept;
 
@@ -119,6 +121,7 @@ namespace render {
         GpuResources m_resources; // uses everything above
         ShadowPass m_shadow;      // passes refer to pipeline cache
         OpaquePass m_opaque;
+        SkyPass m_sky;
         TransparentPass m_transparent;
         TonemapPass m_tonemap;
         DynamicInstances m_dynamicInstances;

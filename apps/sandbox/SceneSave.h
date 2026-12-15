@@ -1,8 +1,8 @@
 #ifndef D3D12_ENGINE_SCENESAVE_H
 #define D3D12_ENGINE_SCENESAVE_H
 
-// Reads and writes saves/sandbox.json: where the models and cubes the user moved stand, which ones were deleted, and
-// the lights.
+// Reads and writes saves/sandbox.json: where the models and cubes the user moved stand, which ones were deleted, the
+// lights and the sky.
 
 #include <cstdint>
 #include <expected>
@@ -39,6 +39,7 @@ namespace sandbox {
         uint32_t gridCount = 0;
         std::string gridMode;
         std::optional<render::LightEnvironment> environment;
+        std::optional<std::filesystem::path> sky; // folder of the six cubemap faces
         std::optional<std::vector<SavedLight>> lights;
         std::vector<SavedCube> cubes;
         std::vector<std::string> removedCubes;

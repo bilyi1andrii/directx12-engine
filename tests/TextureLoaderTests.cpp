@@ -1,9 +1,12 @@
-// Tests decoding images into textures: formats, sRGB by usage, mips and the errors for broken files.
+// Tests decoding images into textures and cubemaps: formats, sRGB by usage, mips and the errors for broken files.
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <filesystem>
+#include <format>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -13,6 +16,7 @@
 #include "assets/TextureLoader.h"
 #include "core/Utf8.h"
 
+using assets::ImportCubeTexture;
 using assets::ImportTexture;
 using assets::ImportTextureFromMemory;
 using assets::IsSrgbUsage;
@@ -43,18 +47,22 @@ namespace {
     }
 
     [[nodiscard]] int RedOfFirstPixelInLastMip(const TextureData &data) {
-        return std::to_integer<int>(data.pixels[data.mips.back().offset]);
+        return std::to_integer<int>(data.pixels[data.subresources.back().offset]);
     }
 
-    [[nodiscard]] std::vector<std::byte> Tga2x2() {
-        std::vector<std::byte> file(18 + 2 * 2 * 4, std::byte{255});
+    [[nodiscard]] std::vector<std::byte> SquareTga(uint8_t side, std::byte value) {
+        std::vector<std::byte> file(18 + size_t{side} * side * 4, value);
         std::memset(file.data(), 0, 18);
         file[2] = std::byte{2};
-        file[12] = std::byte{2};
-        file[14] = std::byte{2};
+        file[12] = std::byte{side};
+        file[14] = std::byte{side};
         file[16] = std::byte{32};
         file[17] = std::byte{8 | 0x20};
         return file;
+    }
+
+    [[nodiscard]] std::vector<std::byte> Tga2x2() {
+        return SquareTga(2, std::byte{255});
     }
 
     [[nodiscard]] std::vector<std::byte> GrayTga2x2(std::byte value) {
@@ -119,7 +127,7 @@ TEST(MakeTextureFromPixels, SrgbMipsAverageLight) {
     ASSERT_TRUE(result.has_value()) << result.error().message;
     EXPECT_EQ(result->dxgiFormat, kRgba8Srgb);
     EXPECT_TRUE(result->isSrgb);
-    ASSERT_EQ(result->mips.size(), 3u);
+    ASSERT_EQ(result->subresources.size(), 3u);
     EXPECT_NEAR(RedOfFirstPixelInLastMip(*result), 188, 3);
 }
 
@@ -129,7 +137,7 @@ TEST(MakeTextureFromPixels, DataMipsAverageNumbers) {
     ASSERT_TRUE(result.has_value()) << result.error().message;
     EXPECT_EQ(result->dxgiFormat, kRgba8Unorm);
     EXPECT_FALSE(result->isSrgb);
-    ASSERT_EQ(result->mips.size(), 3u);
+    ASSERT_EQ(result->subresources.size(), 3u);
     EXPECT_NEAR(RedOfFirstPixelInLastMip(*result), 128, 2);
 }
 
@@ -137,11 +145,11 @@ TEST(MakeTextureFromPixels, MipTableDescribesEveryLevel) {
     const auto result = MakeTextureFromPixels(Checkerboard(8, 4), 8, 4, TextureUsage::Diffuse);
 
     ASSERT_TRUE(result.has_value()) << result.error().message;
-    ASSERT_EQ(result->mips.size(), 4u);
+    ASSERT_EQ(result->subresources.size(), 4u);
     constexpr std::array<std::array<uint32_t, 2>, 4> kSizes{{{8, 4}, {4, 2}, {2, 1}, {1, 1}}};
     uint64_t nextFreeByte = 0;
     for (size_t level = 0; level < kSizes.size(); ++level) {
-        const auto &mip = result->mips[level];
+        const auto &mip = result->subresources[level];
         EXPECT_EQ(mip.width, kSizes[level][0]);
         EXPECT_EQ(mip.height, kSizes[level][1]);
         EXPECT_EQ(mip.rowPitch, uint64_t{mip.width} * 4);
@@ -158,7 +166,7 @@ TEST(MakeTextureFromPixels, OneByOneHasOneLevel) {
     const auto result = MakeTextureFromPixels(pixel, 1, 1, TextureUsage::Diffuse);
 
     ASSERT_TRUE(result.has_value()) << result.error().message;
-    ASSERT_EQ(result->mips.size(), 1u);
+    ASSERT_EQ(result->subresources.size(), 1u);
     EXPECT_EQ(result->pixels[0], std::byte{100});
 }
 
@@ -169,7 +177,7 @@ TEST(ImportTexture, DecodesTga) {
 
     ASSERT_TRUE(result.has_value()) << result.error().message;
     EXPECT_EQ(result->dxgiFormat, kRgba8Srgb);
-    EXPECT_EQ(result->mips.size(), 2u);
+    EXPECT_EQ(result->subresources.size(), 2u);
 }
 
 TEST(ImportTexture, GrayImageIsRgbForColourAndOneChannelForData) {
@@ -179,7 +187,7 @@ TEST(ImportTexture, GrayImageIsRgbForColourAndOneChannelForData) {
     const auto colour = ImportTexture(file.Path(), TextureUsage::Diffuse);
     ASSERT_TRUE(colour.has_value()) << colour.error().message;
     EXPECT_EQ(colour->dxgiFormat, kRgba8Srgb);
-    EXPECT_EQ(colour->mips.size(), 2u);
+    EXPECT_EQ(colour->subresources.size(), 2u);
     EXPECT_EQ(colour->pixels[0], gray);
     EXPECT_EQ(colour->pixels[1], gray);
     EXPECT_EQ(colour->pixels[2], gray);
@@ -188,7 +196,7 @@ TEST(ImportTexture, GrayImageIsRgbForColourAndOneChannelForData) {
     const auto data = ImportTexture(file.Path(), TextureUsage::Roughness);
     ASSERT_TRUE(data.has_value()) << data.error().message;
     EXPECT_EQ(data->dxgiFormat, kR8Unorm);
-    EXPECT_EQ(data->mips.size(), 2u);
+    EXPECT_EQ(data->subresources.size(), 2u);
     EXPECT_EQ(data->pixels[0], gray);
 }
 
@@ -198,7 +206,7 @@ TEST(ImportTexture, CompressedDdsKeepsItsLevelsAndFollowsUsage) {
     const auto colour = ImportTexture(file.Path(), TextureUsage::Diffuse);
     ASSERT_TRUE(colour.has_value()) << colour.error().message;
     EXPECT_EQ(colour->dxgiFormat, kBc1Srgb);
-    EXPECT_EQ(colour->mips.size(), 1u);
+    EXPECT_EQ(colour->subresources.size(), 1u);
 
     const auto data = ImportTexture(file.Path(), TextureUsage::Normals);
     ASSERT_TRUE(data.has_value()) << data.error().message;
@@ -225,11 +233,50 @@ TEST(ImportTexture, FileThatIsNotAnImageReturnsUnsupportedFormat) {
     EXPECT_EQ(result.error().code, ErrorCode::UnsupportedFormat) << result.error().message;
 }
 
+TEST(ImportCubeTexture, SixFacesMakeACubemapInFaceOrder) {
+    std::vector<std::unique_ptr<TempFile>> files;
+    std::array<std::filesystem::path, 6> faces;
+    for (uint8_t i = 0; i < 6; ++i) {
+        files.push_back(std::make_unique<TempFile>(std::format(L"engine_test_face{}.tga", i),
+                                                   SquareTga(2, std::byte{static_cast<uint8_t>(10 * (i + 1))})));
+        faces[i] = files.back()->Path();
+    }
+
+    const auto result = ImportCubeTexture(faces, TextureUsage::Diffuse);
+
+    ASSERT_TRUE(result.has_value()) << result.error().message;
+    EXPECT_EQ(result->faces, 6u);
+    EXPECT_EQ(result->dxgiFormat, kRgba8Srgb);
+    ASSERT_EQ(result->subresources.size(), 6u * 2);
+    for (size_t face = 0; face < 6; ++face) {
+        const auto &top = result->subresources[face * 2];
+        EXPECT_EQ(top.width, 2u);
+        EXPECT_EQ(result->subresources[face * 2 + 1].width, 1u);
+        EXPECT_EQ(std::to_integer<int>(result->pixels[top.offset]), static_cast<int>(10 * (face + 1)))
+            << "face " << face;
+    }
+}
+
+TEST(ImportCubeTexture, FacesOfDifferentSizesAreRefused) {
+    std::vector<std::unique_ptr<TempFile>> files;
+    std::array<std::filesystem::path, 6> faces;
+    for (uint8_t i = 0; i < 6; ++i) {
+        files.push_back(std::make_unique<TempFile>(std::format(L"engine_test_odd_face{}.tga", i),
+                                                   SquareTga(i == 5 ? 4 : 2, std::byte{200})));
+        faces[i] = files.back()->Path();
+    }
+
+    const auto result = ImportCubeTexture(faces, TextureUsage::Diffuse);
+
+    ASSERT_FALSE(result.has_value());
+    EXPECT_EQ(result.error().code, ErrorCode::UnsupportedFormat) << result.error().message;
+}
+
 TEST(ImportTextureFromMemory, HintPicksTheDecoder) {
     const auto tga = ImportTextureFromMemory(Tga2x2(), "TGA", TextureUsage::Diffuse);
     ASSERT_TRUE(tga.has_value()) << tga.error().message;
     EXPECT_EQ(tga->dxgiFormat, kRgba8Srgb);
-    EXPECT_EQ(tga->mips.size(), 2u);
+    EXPECT_EQ(tga->subresources.size(), 2u);
 
     const auto dds = ImportTextureFromMemory(DdsBc1(), "dds", TextureUsage::Normals);
     ASSERT_TRUE(dds.has_value()) << dds.error().message;

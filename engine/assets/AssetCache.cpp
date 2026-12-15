@@ -188,6 +188,21 @@ namespace assets {
         return handle;
     }
 
+    std::optional<TextureHandle> AssetCache::LoadCubeTexture(std::span<const fs::path, 6> faces) {
+        const std::wstring key = NormalizedPath(faces[0]).native() + L"|cube";
+        if (const auto it = m_textures.find(key); it != m_textures.end()) {
+            return it->second;
+        }
+        const std::expected<render::TextureData, core::Error> data = ImportCubeTexture(faces, TextureUsage::Diffuse);
+        if (!data) {
+            core::LogWarning("AssetCache: {}", data.error().message);
+            return std::nullopt;
+        }
+        const TextureHandle handle = CreateTexture(*data, faces[0].parent_path().filename().native());
+        m_textures.emplace(key, handle);
+        return handle;
+    }
+
     TextureHandle AssetCache::LoadFileTexture(const fs::path &path, TextureUsage usage) {
         const std::wstring key = std::format(L"{}|{}", NormalizedPath(path).native(), static_cast<int>(usage));
         if (const auto it = m_textures.find(key); it != m_textures.end()) {

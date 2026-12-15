@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <map>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -44,6 +45,9 @@ namespace assets {
         [[nodiscard]] const render::Model &SphereModel(render::MaterialHandle material);
 
         [[nodiscard]] render::TextureHandle LoadTexture(const std::filesystem::path &path, TextureUsage usage);
+
+        [[nodiscard]] std::optional<render::TextureHandle>
+        LoadCubeTexture(std::span<const std::filesystem::path, 6> faces);
 
         [[nodiscard]] render::TextureHandle SolidColor(uint8_t red, uint8_t green, uint8_t blue);
 

@@ -4,6 +4,7 @@
 // The sandbox's save: whether a run uses it, reading it at the start, and writing where the user moved things when
 // the sandbox closes.
 
+#include <filesystem>
 #include <optional>
 #include <span>
 
@@ -21,7 +22,7 @@ namespace sandbox {
     void RestoreNamedCubes(scene::Scene &scene, std::span<const scene::ObjectId> cubes, const SandboxSave &saved);
 
     void WriteSave(const scene::Scene &scene, const SandboxGrid &grid, std::span<const scene::ObjectId> namedCubes,
-                   const SandboxModels &models);
+                   const SandboxModels &models, const std::optional<std::filesystem::path> &skyFolder);
 } // namespace sandbox
 
 #endif // D3D12_ENGINE_SANDBOXSAVING_H

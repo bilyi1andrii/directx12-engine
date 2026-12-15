@@ -1,8 +1,8 @@
 #ifndef D3D12_ENGINE_TEXTURELOADER_H
 #define D3D12_ENGINE_TEXTURELOADER_H
 
-// Decodes image files and in-memory images into textures with all their mips, read as colour (sRGB) or as plain
-// data, depending on what the texture holds.
+// Decodes image files and in-memory images into textures and cubemaps with all their mips, read as colour (sRGB) or
+// as plain data, depending on what the texture holds.
 
 #include <cstddef>
 #include <cstdint>
@@ -33,6 +33,9 @@ namespace assets {
 
     [[nodiscard]] std::expected<render::TextureData, core::Error> ImportTexture(const std::filesystem::path &path,
                                                                                 TextureUsage usage);
+
+    [[nodiscard]] std::expected<render::TextureData, core::Error>
+    ImportCubeTexture(std::span<const std::filesystem::path, 6> faces, TextureUsage usage);
 
     [[nodiscard]] std::expected<render::TextureData, core::Error>
     ImportTextureFromMemory(std::span<const std::byte> bytes, std::string_view formatHint, TextureUsage usage);
