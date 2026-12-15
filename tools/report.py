@@ -37,7 +37,7 @@ def peak_memory(run_dir):
 def run_figures(frames):
     ft = frames["FrameTime"]
     return {"frame_ms": ft.median(), "p95_ms": ft.quantile(0.95), "p99_ms": ft.quantile(0.99),
-            "cpu_busy_ms": frames["CPUBusy"].median(), "gpu_busy_ms": frames["GPUBusy"].median(),
+            "cpu_busy_ms": frames["CPUBusy"].median(), "gpu_busy_ms": frames["GPUBusy"].mean(),
             "gpu_util": frames["GPUBusy"].sum() / ft.sum(), "latency_ms": frames["DisplayLatency"].median(),
             "present_mode": frames["PresentMode"].mode().iloc[0]}
 
@@ -67,7 +67,7 @@ def summarise(runs, order):
 
 
 def markdown(summary, series):
-    header = ("| config | runs | frame ms (range) | p95 ms | p99 ms | FPS | CPU busy ms | GPU busy ms | GPU util "
+    header = ("| config | runs | frame ms (range) | p95 ms | p99 ms | FPS | CPU busy ms | GPU busy ms (mean) | GPU util "
               "| display latency ms | VRAM MB | shared MB | RAM MB | present mode |")
     lines = [f"# {series['name']}", "", f"{series.get('gpu', '')} {series.get('driver', '')}; "
              f"{series['repeats']} repeats; warm-up {series['settings']['warmup_s']} s, "
@@ -109,7 +109,7 @@ def plot_frame_times(frames, order, path):
 
 def plot_busy(summary, path):
     measures = [("frame_ms", "frame time", "#8c8c8c"), ("cpu_busy_ms", "CPU busy", SERIES_COLORS[5]),
-                ("gpu_busy_ms", "GPU busy", SERIES_COLORS[6])]
+                ("gpu_busy_ms", "GPU busy (mean)", SERIES_COLORS[6])]
     fig, ax = plt.subplots(figsize=(8, 1.2 + 0.9 * len(summary)))
     height = 0.8 / len(measures)
     for j, (column, label, color) in enumerate(measures):
@@ -119,7 +119,7 @@ def plot_busy(summary, path):
             ax.text(v, yi, f" {v:.2f}", va="center", color=TEXT, fontsize=8)
     ax.set_yticks(range(len(summary)), summary.index, color=TEXT)
     ax.invert_yaxis()
-    style(ax, "median, ms")
+    style(ax, "ms (frame time, CPU busy: median)")
     ax.legend(frameon=False, labelcolor=TEXT, ncols=3, loc="lower center", bbox_to_anchor=(0.5, 1))
     fig.tight_layout()
     fig.savefig(path, dpi=150)

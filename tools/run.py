@@ -13,6 +13,7 @@ import math
 import os
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -38,16 +39,22 @@ def new_folder(path):
     return candidate
 
 
-def wait_first_frame(csv_path, procs, timeout_s):
+def copy_csv(stream, csv_path, first_frame):
+    with open(csv_path, "w", encoding="utf-8", newline="") as csv:
+        for i, line in enumerate(stream):
+            csv.write(line)
+            if i == 1:
+                first_frame.set()
+
+
+def wait_first_frame(first_frame, procs, timeout_s):
     deadline = time.monotonic() + timeout_s
-    while time.monotonic() < deadline:
-        if csv_path.exists() and csv_path.read_text(errors="ignore").count("\n") >= 2:
-            return
+    while not first_frame.wait(0.25):
         for name, proc in procs.items():
             if proc.poll() is not None:
                 raise RuntimeError(f"{name} exited with {proc.returncode} before the first frame")
-        time.sleep(0.25)
-    raise RuntimeError(f"no frame within {timeout_s} s")
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"no frame within {timeout_s} s")
 
 
 def start_typeperf(pid, exe_stem, out_path, seconds):
@@ -72,16 +79,18 @@ def run_once(cfg, settings, run_dir, presentmon):
     exe = ROOT / cfg["exe"]
     command = [str(exe), *(a.format(run_dir=run_dir) for a in cfg.get("args", []))]
     window_s = settings["warmup_s"] + settings["measure_s"]
-    csv_path = run_dir / "presentmon.csv"
     started = datetime.datetime.now().isoformat(timespec="seconds")
 
     app = subprocess.Popen(command, cwd=exe.parent)
     with open(run_dir / "presentmon.log", "w", encoding="utf-8") as log:
-        pm = subprocess.Popen([presentmon, "--process_id", str(app.pid), "--output_file", str(csv_path),
-                               "--v2_metrics", "--no_console_stats", "--stop_existing_session",
-                               "--terminate_on_proc_exit"], stdout=log, stderr=log)
+        pm = subprocess.Popen([presentmon, "--process_id", str(app.pid), "--output_stdout", "--v2_metrics",
+                               "--no_console_stats", "--stop_existing_session"],
+                              stdout=subprocess.PIPE, stderr=log, text=True)
+    first_frame = threading.Event()
+    copier = threading.Thread(target=copy_csv, args=(pm.stdout, run_dir / "presentmon.csv", first_frame))
+    copier.start()
     try:
-        wait_first_frame(csv_path, {"app": app, "PresentMon": pm}, settings["load_timeout_s"])
+        wait_first_frame(first_frame, {"app": app, "PresentMon": pm}, settings["load_timeout_s"])
         memory = start_typeperf(app.pid, exe.stem, run_dir / "memory.csv", math.ceil(window_s) + 1)
         if cfg.get("self_exit", False):
             app.wait(window_s + settings["load_timeout_s"])
@@ -90,12 +99,14 @@ def run_once(cfg, settings, run_dir, presentmon):
         else:
             time.sleep(window_s + 1)
             close(app)
+        subprocess.run([presentmon, "--terminate_existing_session"], capture_output=True, check=False)
         pm.wait(15)
         memory.wait(15)
     finally:
         for proc in (app, pm):
             if proc.poll() is None:
                 proc.kill()
+        copier.join()
 
     (run_dir / "run.json").write_text(json.dumps(
         {"config": cfg["name"], "engine": cfg["engine"], "command": command, "started": started,
