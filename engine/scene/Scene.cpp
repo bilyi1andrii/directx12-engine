@@ -54,6 +54,28 @@ namespace scene {
         return found != m_lightObjects.end() ? &m_lights[static_cast<size_t>(found - m_lightObjects.begin())] : nullptr;
     }
 
+    void Scene::RemoveObject(ObjectId id) {
+        SceneObject &object = m_objects[id.index];
+        const auto first = static_cast<std::ptrdiff_t>(object.firstEntity);
+        const auto last = first + object.entityCount;
+        m_transforms.erase(m_transforms.begin() + first, m_transforms.begin() + last);
+        m_renderers.erase(m_renderers.begin() + first, m_renderers.begin() + last);
+        m_parts.erase(m_parts.begin() + first, m_parts.begin() + last);
+        for (SceneObject &other : m_objects) {
+            if (other.firstEntity > object.firstEntity) {
+                other.firstEntity -= object.entityCount;
+            }
+        }
+        object.entityCount = 0;
+        object.removed = true;
+        ++m_removedCount;
+
+        if (const auto light = std::ranges::find(m_lightObjects, id); light != m_lightObjects.end()) {
+            m_lights.erase(m_lights.begin() + (light - m_lightObjects.begin()));
+            m_lightObjects.erase(light);
+        }
+    }
+
     void Scene::SetObjectWorld(ObjectId id, const DirectX::XMFLOAT4X4 &world) {
         using namespace DirectX;
 

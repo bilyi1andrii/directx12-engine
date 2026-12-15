@@ -166,8 +166,8 @@ namespace ui {
         ImGui::End();
     }
 
-    bool DebugUI::ShowSelectionWindow(std::string_view name, DirectX::XMFLOAT3 &position, bool movable) {
-        bool edited = false;
+    SelectionAction DebugUI::ShowSelectionWindow(std::string_view name, DirectX::XMFLOAT3 &position, bool movable) {
+        SelectionAction action = SelectionAction::None;
         if (BeginSelectionWindow()) {
             ImGui::TextUnformatted(name.data(), name.data() + name.size());
             if (movable) {
@@ -177,8 +177,9 @@ namespace ui {
                 ImGui::RadioButton("Rotate (E)", &mode, static_cast<int>(GizmoMode::Rotate));
                 ImGui::SameLine();
                 ImGui::RadioButton("Scale (R)", &mode, static_cast<int>(GizmoMode::Scale));
-                // W, E, R switch mode unless typing or flying
-                if (!ImGui::GetIO().WantCaptureKeyboard && !ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
+                // W, E, R switch mode, Backspace deletes, unless typing or flying
+                const bool keys = !ImGui::GetIO().WantCaptureKeyboard && !ImGui::IsMouseDown(ImGuiMouseButton_Right);
+                if (keys) {
                     if (ImGui::IsKeyPressed(ImGuiKey_W, false)) {
                         mode = static_cast<int>(GizmoMode::Translate);
                     } else if (ImGui::IsKeyPressed(ImGuiKey_E, false)) {
@@ -188,7 +189,24 @@ namespace ui {
                     }
                 }
                 m_gizmoMode = static_cast<GizmoMode>(mode);
-                edited = ImGui::DragFloat3("Position", &position.x, 0.05f, 0.0f, 0.0f, "%.2f");
+                if (ImGui::DragFloat3("Position", &position.x, 0.05f, 0.0f, 0.0f, "%.2f")) {
+                    action = SelectionAction::Moved;
+                }
+                if (ImGui::Button("Delete (Backspace)") || (keys && ImGui::IsKeyPressed(ImGuiKey_Backspace, false))) {
+                    ImGui::OpenPopup("Delete?");
+                }
+                if (ImGui::BeginPopupModal("Delete?", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+                    ImGui::Text("Delete %.*s?", static_cast<int>(name.size()), name.data());
+                    if (ImGui::Button("Delete") || ImGui::IsKeyPressed(ImGuiKey_Enter, false)) {
+                        action = SelectionAction::Delete;
+                        ImGui::CloseCurrentPopup();
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+                        ImGui::CloseCurrentPopup();
+                    }
+                    ImGui::EndPopup();
+                }
                 ImGui::TextDisabled("Drag the gizmo's handles; click elsewhere to deselect");
             } else {
                 ImGui::Text("Position %.2f, %.2f, %.2f", position.x, position.y, position.z);
@@ -196,7 +214,7 @@ namespace ui {
             }
         }
         ImGui::End();
-        return edited;
+        return action;
     }
 
     void DebugUI::ShowEmptySelectionWindow() {

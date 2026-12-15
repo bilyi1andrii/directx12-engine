@@ -47,6 +47,7 @@ namespace scene {
         DirectX::XMFLOAT4X4 world{};
         uint32_t firstEntity = 0; // range in transforms, renderers and parts
         uint32_t entityCount = 0;
+        bool removed = false;
     };
 
     class Scene {
@@ -61,6 +62,8 @@ namespace scene {
         [[nodiscard]] render::LocalLight *Light(ObjectId id);
         [[nodiscard]] const render::LocalLight *Light(ObjectId id) const;
 
+        void RemoveObject(ObjectId id);
+
         [[nodiscard]] render::LightEnvironment &Environment() noexcept { return m_environment; }
         [[nodiscard]] const render::LightEnvironment &Environment() const noexcept { return m_environment; }
 
@@ -73,6 +76,7 @@ namespace scene {
         [[nodiscard]] const SceneObject &Object(ObjectId id) const;
         [[nodiscard]] DirectX::XMFLOAT3 ObjectPosition(ObjectId id) const;
         [[nodiscard]] std::span<const SceneObject> Objects() const noexcept { return m_objects; }
+        [[nodiscard]] size_t ObjectCount() const noexcept { return m_objects.size() - m_removedCount; }
 
         [[nodiscard]] std::span<const Transform> Transforms() const noexcept { return m_transforms; }
         [[nodiscard]] std::span<const MeshRenderer> Renderers() const noexcept { return m_renderers; }
@@ -83,6 +87,7 @@ namespace scene {
 
     private:
         std::vector<SceneObject> m_objects;
+        size_t m_removedCount = 0;
         // one entry per part, same index in all three
         std::vector<Transform> m_transforms;
         std::vector<MeshRenderer> m_renderers;

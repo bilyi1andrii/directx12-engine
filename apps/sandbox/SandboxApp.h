@@ -57,6 +57,7 @@ namespace sandbox {
         void SpinCube();
         void EditSelection(const render::FrameView &view, InputFocus focus);
         [[nodiscard]] ImDrawData *ShowWindows();
+        void DeleteObject(scene::ObjectId id);
         void LoadDroppedFiles();
         void RenderFrame(const render::FrameView &view, ImDrawData *uiDrawData);
 

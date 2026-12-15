@@ -5,6 +5,7 @@
 #include <string>
 #include <utility>
 
+#include "assets/Paths.h"
 #include "common/GridSetup.h"
 #include "core/Log.h"
 #include "core/Timer.h"
@@ -17,12 +18,19 @@ using core::LogInfo;
 using core::LogWarning;
 
 namespace sandbox {
+    namespace {
+        [[nodiscard]] bool SameFile(const fs::path &first, const fs::path &second) {
+            return assets::NormalizedPath(first) == assets::NormalizedPath(second);
+        }
+    } // namespace
+
     void SandboxModels::Add(const fs::path &path) {
         Place(path, 0.0f, 0.0f);
         UpdateNextX();
     }
 
-    void SandboxModels::AddSaved(std::span<const SavedModel> saved) {
+    void SandboxModels::AddSaved(std::span<const SavedModel> saved, std::span<const fs::path> removed) {
+        m_removed.assign(removed.begin(), removed.end());
         for (const SavedModel &model : saved) {
             Place(model.path, 0.0f, 0.0f, model.world);
         }
@@ -74,7 +82,21 @@ namespace sandbox {
         const scene::ObjectId id =
             m_scene.AddObject(std::move(name), **model, savedWorld.value_or(world), scene::Mobility::Movable, pivot);
         m_placed.push_back({.id = id, .path = path});
+        std::erase_if(m_removed, [&path](const fs::path &removed) { return SameFile(removed, path); });
         return true;
+    }
+
+    void SandboxModels::Remove(scene::ObjectId id) {
+        const auto placed = std::ranges::find(m_placed, id, &PlacedModel::id);
+        if (placed == m_placed.end()) {
+            return;
+        }
+        const fs::path path = placed->path;
+        m_placed.erase(placed);
+        if (std::ranges::none_of(m_placed, [&path](const PlacedModel &model) { return SameFile(model.path, path); })) {
+            m_assets.UnloadModel(path);
+            m_removed.push_back(path);
+        }
     }
 
     std::optional<float> SandboxModels::NextFreeX() const {

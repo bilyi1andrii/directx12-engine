@@ -79,14 +79,19 @@ namespace sandbox {
                     save.gridCubes.push_back(
                         {.index = cube.at("index").get<uint32_t>(), .world = MatrixFromJson(cube.at("world"))});
                 }
+                save.removedGridCubes = grid->value("removed", std::vector<uint32_t>{});
             }
             for (const json &cube : parsed.value("cubes", json::array())) {
                 save.cubes.push_back(
                     {.name = cube.at("name").get<std::string>(), .world = MatrixFromJson(cube.at("world"))});
             }
+            save.removedCubes = parsed.value("removedCubes", std::vector<std::string>{});
             for (const json &model : parsed.value("models", json::array())) {
                 save.models.push_back({.path = PathFromJson(model.at("path").get<std::string>(), root),
                                        .world = MatrixFromJson(model.at("world"))});
+            }
+            for (const json &path : parsed.value("removedModels", json::array())) {
+                save.removedModels.push_back(PathFromJson(path.get<std::string>(), root));
             }
             return save;
         } catch (const std::exception &e) {
@@ -96,7 +101,10 @@ namespace sandbox {
 
     std::expected<void, std::string> WriteSandboxSave(const fs::path &file, const SandboxSave &save,
                                                       const fs::path &root) {
-        json grid{{"count", save.gridCount}, {"mode", save.gridMode}, {"cubes", json::array()}};
+        json grid{{"count", save.gridCount},
+                  {"mode", save.gridMode},
+                  {"cubes", json::array()},
+                  {"removed", save.removedGridCubes}};
         for (const SavedGridCube &cube : save.gridCubes) {
             grid["cubes"].push_back({{"index", cube.index}, {"world", MatrixToJson(cube.world)}});
         }
@@ -108,10 +116,13 @@ namespace sandbox {
         for (const SavedModel &model : save.models) {
             models.push_back({{"path", PathToJson(model.path, root)}, {"world", MatrixToJson(model.world)}});
         }
-        const json document{{"version", kSaveVersion},
-                            {"grid", std::move(grid)},
-                            {"cubes", std::move(cubes)},
-                            {"models", std::move(models)}};
+        json removedModels = json::array();
+        for (const fs::path &path : save.removedModels) {
+            removedModels.push_back(PathToJson(path, root));
+        }
+        const json document{{"version", kSaveVersion},     {"grid", std::move(grid)},
+                            {"cubes", std::move(cubes)},   {"removedCubes", save.removedCubes},
+                            {"models", std::move(models)}, {"removedModels", std::move(removedModels)}};
 
         const std::string name = core::ToUtf8(file.native());
         std::error_code ec;

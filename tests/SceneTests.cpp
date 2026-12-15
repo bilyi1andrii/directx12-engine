@@ -213,6 +213,41 @@ TEST(Scene, ExtractFollowsAMovedLightAndReplacesTheOldList) {
     EXPECT_EQ(lights.points[0].position.z, 9.0f);
 }
 
+TEST(Scene, RemovedObjectLeavesTheOthersWhereTheyAre) {
+    const std::vector<ModelPart> twoParts{ModelPart{.mesh = MeshHandle{2}}, ModelPart{.mesh = MeshHandle{2}}};
+    Scene scene;
+    AddCube(scene, ModelPart{.mesh = MeshHandle{1}}, 1);
+    const ObjectId middle =
+        scene.AddObject("model", Model{.parts = twoParts}, Store(DirectX::XMMatrixIdentity()), Mobility::Movable);
+    const ObjectId last = AddCube(scene, ModelPart{.mesh = MeshHandle{3}}, 3);
+
+    scene.RemoveObject(middle);
+    scene.SetObjectPosition(last, {5, 0, 0});
+    RenderList list;
+    Extract(scene, list, Mobility::Movable);
+
+    EXPECT_EQ(scene.ObjectCount(), 2u);
+    ASSERT_EQ(list.Buckets().size(), 2u);
+    EXPECT_EQ(list.Buckets()[0].key.mesh, MeshHandle{1});
+    ExpectTranslation(list.Buckets()[0].worlds[0], 1, 0, 0);
+    EXPECT_EQ(list.Buckets()[1].key.mesh, MeshHandle{3});
+    ExpectTranslation(list.Buckets()[1].worlds[0], 5, 0, 0);
+}
+
+TEST(Scene, RemovedLightIsNoLongerExtracted) {
+    Scene scene;
+    const ObjectId gone = scene.AddLight("gone", Model{}, Store(DirectX::XMMatrixIdentity()), LocalLight{});
+    scene.AddLight("kept", Model{}, Store(DirectX::XMMatrixTranslation(4, 0, 0)), LocalLight{});
+
+    scene.RemoveObject(gone);
+    LightSet lights;
+    Extract(scene, lights);
+
+    EXPECT_EQ(scene.Light(gone), nullptr);
+    ASSERT_EQ(lights.points.size(), 1u);
+    EXPECT_EQ(lights.points[0].position.x, 4.0f);
+}
+
 TEST(Scene, OnlyLightObjectsHaveALight) {
     Scene scene;
     const ObjectId cube = AddCube(scene, ModelPart{}, 1);

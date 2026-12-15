@@ -58,7 +58,8 @@ namespace sandbox {
             for (const SavedModel &model : saved->models) {
                 savedPaths.insert(model.path);
             }
-            models.AddSaved(saved->models);
+            savedPaths.insert(saved->removedModels.begin(), saved->removedModels.end());
+            models.AddSaved(saved->models, saved->removedModels);
         }
         std::vector<fs::path> newModels = FindAssetModels();
         std::erase_if(newModels,

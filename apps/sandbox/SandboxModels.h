@@ -34,11 +34,14 @@ namespace sandbox {
         SandboxModels &operator=(SandboxModels &&) = delete;
 
         void Add(const std::filesystem::path &path);
-        void AddSaved(std::span<const SavedModel> saved);
+        void AddSaved(std::span<const SavedModel> saved, std::span<const std::filesystem::path> removed);
         void AddRow(std::span<const std::filesystem::path> paths);
         void AddDropped(const std::filesystem::path &path, const std::optional<DirectX::XMFLOAT3> &dropPoint);
 
+        void Remove(scene::ObjectId id);
+
         [[nodiscard]] std::span<const PlacedModel> Placed() const noexcept { return m_placed; }
+        [[nodiscard]] std::span<const std::filesystem::path> Removed() const noexcept { return m_removed; }
         [[nodiscard]] bool Empty() const noexcept { return m_placed.empty(); }
 
     private:
@@ -50,6 +53,7 @@ namespace sandbox {
         scene::Scene &m_scene;
         assets::AssetCache &m_assets;
         std::vector<PlacedModel> m_placed;
+        std::vector<std::filesystem::path> m_removed;
         float m_nextX = kModelSpacing;
     };
 } // namespace sandbox

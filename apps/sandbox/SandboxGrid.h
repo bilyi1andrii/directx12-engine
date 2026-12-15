@@ -44,6 +44,7 @@ namespace sandbox {
         [[nodiscard]] std::span<const render::StaticListHandle> StaticLists() const noexcept;
 
         [[nodiscard]] std::vector<SavedGridCube> MovedCubes() const;
+        [[nodiscard]] std::vector<uint32_t> RemovedCubes() const;
 
         void LoadDroppedTexture(const std::filesystem::path &path);
 
