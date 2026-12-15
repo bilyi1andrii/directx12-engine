@@ -121,6 +121,7 @@ namespace render {
 
         gpu::FrameConstants frameConstants = MakeFrameConstants(view, lights);
         frameConstants.materialBufferIndex = m_resources.MaterialTableIndex();
+        frameConstants.normalMapping = m_settings.normalMapping ? 1u : 0u;
         const rhi::UploadAllocation frameCb =
             CurrentFrame().Ring().Write(frameConstants, rhi::kConstantBufferAlignment);
 

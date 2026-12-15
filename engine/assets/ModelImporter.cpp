@@ -65,9 +65,14 @@ namespace assets {
                 if (mesh.HasNormals()) {
                     vertex.normal = {mesh.mNormals[i].x, mesh.mNormals[i].y, mesh.mNormals[i].z};
                 }
-                vertex.tangent = mesh.HasTangentsAndBitangents()
-                                     ? DirectX::XMFLOAT3{mesh.mTangents[i].x, mesh.mTangents[i].y, mesh.mTangents[i].z}
-                                     : DirectX::XMFLOAT3{1.0f, 0.0f, 0.0f};
+                if (mesh.HasTangentsAndBitangents()) {
+                    const aiVector3D &tangent = mesh.mTangents[i];
+                    const aiVector3D normal(vertex.normal.x, vertex.normal.y, vertex.normal.z);
+                    const float handedness = ((normal ^ tangent) * mesh.mBitangents[i]) > 0.0f ? -1.0f : 1.0f;
+                    vertex.tangent = {tangent.x, tangent.y, tangent.z, handedness};
+                } else {
+                    vertex.tangent = {1.0f, 0.0f, 0.0f, 1.0f};
+                }
                 geometry.vertices.push_back(vertex);
             }
 

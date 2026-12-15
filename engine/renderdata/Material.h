@@ -38,6 +38,7 @@ namespace render {
         bool packedMetallicRoughness = false;
         std::optional<TextureHandle> occlusionMap;
         std::optional<TextureHandle> emissiveMap;
+        std::optional<TextureHandle> normalMap;
 
         bool operator==(const MaterialInfo &) const = default;
     };

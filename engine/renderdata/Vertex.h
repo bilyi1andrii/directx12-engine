@@ -10,9 +10,9 @@ namespace render {
         DirectX::XMFLOAT3 position;
         DirectX::XMFLOAT2 uv;
         DirectX::XMFLOAT3 normal;
-        DirectX::XMFLOAT3 tangent;
+        DirectX::XMFLOAT4 tangent;
     };
-    static_assert(sizeof(Vertex) == 44, "Vertex must keep the DX11 layout: 44 bytes, no padding");
+    static_assert(sizeof(Vertex) == 48, "Vertex must match the input layout: 48 bytes, no padding");
 } // namespace render
 
 #endif // D3D12_ENGINE_VERTEX_H

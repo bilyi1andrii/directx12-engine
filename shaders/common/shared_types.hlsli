@@ -40,8 +40,9 @@ struct MaterialData
     uint   roughnessMapIndex;
     uint   occlusionMapIndex;
     uint   emissiveMapIndex;
+    uint   normalMapIndex;
     uint   flags;
-    uint   pad[15];
+    uint   pad[14];
 };
 
 static const uint kTonemapNone = 0;
@@ -103,7 +104,7 @@ struct FrameConstants
     SpotLightData  spotLights[kMaxSpotLights];
 
     uint materialBufferIndex;
-    uint pad0;
+    uint normalMapping;
     uint pad1;
     uint pad2;
 };

@@ -30,6 +30,7 @@ namespace render {
         DrawPath drawPath = DrawPath::Instanced;
         bool vsync = true;
         LightingModel lightingModel = LightingModel::Pbr;
+        bool normalMapping = true;
         Tonemapper tonemapper = Tonemapper::Aces;
         float exposureEv = 0.0f;
     };

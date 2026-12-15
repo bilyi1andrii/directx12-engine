@@ -36,6 +36,13 @@ namespace {
     [[nodiscard]] float Length(const XMFLOAT3 &v) {
         return std::sqrt(Dot(v, v));
     }
+    [[nodiscard]] XMFLOAT3 Tangent(const Vertex &vertex) {
+        return {vertex.tangent.x, vertex.tangent.y, vertex.tangent.z};
+    }
+    [[nodiscard]] XMFLOAT3 Bitangent(const Vertex &vertex) {
+        const XMFLOAT3 b = Cross(vertex.normal, Tangent(vertex));
+        return {b.x * vertex.tangent.w, b.y * vertex.tangent.w, b.z * vertex.tangent.w};
+    }
 } // namespace
 
 TEST(MakeCube, HasOneSubmeshCoveringFourVerticesAndTwoTrianglesPerFace) {
@@ -68,20 +75,23 @@ TEST(MakeCube, CornersAreAtPlusMinusOneOnTheirFaceWithUnitOutwardNormals) {
     EXPECT_EQ(faceNormals.size(), 6u);
 }
 
-TEST(MakeCube, TangentsAreUnitPerpendicularToTheNormalAndPointAlongU) {
+TEST(MakeCube, TangentsAreUnitPerpendicularToTheNormalAndPointAlongUAndBitangentsAlongV) {
     const MeshData cube = MakeCube();
 
     for (const Vertex &vertex : cube.vertices) {
-        EXPECT_NEAR(Length(vertex.tangent), 1.0f, kTolerance);
-        EXPECT_NEAR(Dot(vertex.tangent, vertex.normal), 0.0f, kTolerance);
+        EXPECT_NEAR(Length(Tangent(vertex)), 1.0f, kTolerance);
+        EXPECT_NEAR(Dot(Tangent(vertex), vertex.normal), 0.0f, kTolerance);
     }
     for (size_t i = 0; i < cube.indices.size(); i += 3) {
         for (size_t corner = 0; corner < 3; ++corner) {
-            const XMFLOAT3 &tangent = cube.vertices[cube.indices[i + corner]].tangent;
+            const Vertex &vertex = cube.vertices[cube.indices[i + corner]];
             for (size_t edge = 0; edge < 3; ++edge) {
                 const Vertex &a = cube.vertices[cube.indices[i + edge]];
                 const Vertex &b = cube.vertices[cube.indices[i + (edge + 1) % 3]];
-                EXPECT_NEAR(Dot(Sub(b.position, a.position), tangent), 2.0f * (b.uv.x - a.uv.x), kTolerance)
+                const XMFLOAT3 edgeVector = Sub(b.position, a.position);
+                EXPECT_NEAR(Dot(edgeVector, Tangent(vertex)), 2.0f * (b.uv.x - a.uv.x), kTolerance)
+                    << "triangle " << i / 3 << ", corner " << corner << ", edge " << edge;
+                EXPECT_NEAR(Dot(edgeVector, Bitangent(vertex)), 2.0f * (b.uv.y - a.uv.y), kTolerance)
                     << "triangle " << i / 3 << ", corner " << corner << ", edge " << edge;
             }
         }
@@ -122,7 +132,7 @@ TEST(MakeCube, EveryFaceShowsTheWholeTextureUpright) {
     }
 }
 
-TEST(MakeSphere, VerticesLieOnTheUnitSphereWithOutwardNormals) {
+TEST(MakeSphere, VerticesLieOnTheUnitSphereWithOutwardNormalsAndBitangentsDownToV) {
     const MeshData sphere = MakeSphere();
 
     XMFLOAT3 low{1.0f, 1.0f, 1.0f};
@@ -130,8 +140,8 @@ TEST(MakeSphere, VerticesLieOnTheUnitSphereWithOutwardNormals) {
     for (const Vertex &vertex : sphere.vertices) {
         EXPECT_NEAR(Length(vertex.position), 1.0f, kTolerance);
         EXPECT_NEAR(Length(Sub(vertex.normal, vertex.position)), 0.0f, kTolerance);
-        EXPECT_NEAR(Length(vertex.tangent), 1.0f, kTolerance);
-        EXPECT_NEAR(Dot(vertex.tangent, vertex.normal), 0.0f, kTolerance);
+        EXPECT_NEAR(Length(Tangent(vertex)), 1.0f, kTolerance);
+        EXPECT_NEAR(Dot(Tangent(vertex), vertex.normal), 0.0f, kTolerance);
         low = {std::min(low.x, vertex.position.x), std::min(low.y, vertex.position.y),
                std::min(low.z, vertex.position.z)};
         high = {std::max(high.x, vertex.position.x), std::max(high.y, vertex.position.y),

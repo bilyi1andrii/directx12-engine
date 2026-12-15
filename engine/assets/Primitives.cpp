@@ -37,10 +37,11 @@ namespace assets {
         cube.indices.reserve(kFaces.size() * 6);
         for (const Face &face : kFaces) {
             const auto first = static_cast<uint32_t>(cube.vertices.size());
-            cube.vertices.push_back({corner(face, -1, -1), {0, 1}, face.normal, face.right});
-            cube.vertices.push_back({corner(face, -1, 1), {0, 0}, face.normal, face.right});
-            cube.vertices.push_back({corner(face, 1, 1), {1, 0}, face.normal, face.right});
-            cube.vertices.push_back({corner(face, 1, -1), {1, 1}, face.normal, face.right});
+            const DirectX::XMFLOAT4 tangent{face.right.x, face.right.y, face.right.z, 1.0f};
+            cube.vertices.push_back({corner(face, -1, -1), {0, 1}, face.normal, tangent});
+            cube.vertices.push_back({corner(face, -1, 1), {0, 0}, face.normal, tangent});
+            cube.vertices.push_back({corner(face, 1, 1), {1, 0}, face.normal, tangent});
+            cube.vertices.push_back({corner(face, 1, -1), {1, 1}, face.normal, tangent});
             cube.indices.insert(cube.indices.end(), {first, first + 1, first + 2, first, first + 2, first + 3});
         }
         cube.submeshes.push_back({.firstIndex = 0, .indexCount = static_cast<uint32_t>(cube.indices.size())});
@@ -65,7 +66,8 @@ namespace assets {
                 const float cosAround = std::cos(around);
                 const float sinAround = std::sin(around);
                 const XMFLOAT3 position{ringRadius * cosAround, y, ringRadius * sinAround};
-                sphere.vertices.push_back({position, XMFLOAT2{u, v}, position, XMFLOAT3{-sinAround, 0.0f, cosAround}});
+                sphere.vertices.push_back(
+                    {position, XMFLOAT2{u, v}, position, DirectX::XMFLOAT4{-sinAround, 0.0f, cosAround, 1.0f}});
             }
         }
 
