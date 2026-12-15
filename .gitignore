@@ -16,6 +16,10 @@ captures/
 /saves/
 plans/
 
+# Python (tools/)
+tools/.venv/
+__pycache__/
+
 # IDE
 .idea/
 .vs/
