@@ -13,7 +13,6 @@ namespace sandbox {
         using DirectX::XMFLOAT3;
         using DirectX::XMFLOAT4X4;
         using render::LightType;
-        using render::LocalLight;
 
         constexpr XMFLOAT3 kSpotDirection{-0.3f, -1.0f, 1.2f};
 
@@ -39,24 +38,37 @@ namespace sandbox {
         }
     } // namespace
 
-    void AddDefaultLights(scene::Scene &scene, assets::AssetCache &cache, float z) {
-        const auto addLight = [&](const char *name, const LocalLight &light, const XMFLOAT3 &position,
-                                  const XMFLOAT3 &direction) {
-            scene.AddLight(name, cache.SphereModel(MarkerMaterial(cache, light.color)),
-                           MarkerWorld({position.x, position.y, position.z + z}, direction), light);
+    std::vector<SavedLight> DefaultLights(float z) {
+        const auto point = [z](const char *name, const XMFLOAT3 &color, const XMFLOAT3 &position) {
+            return SavedLight{.name = name,
+                              .world = MarkerWorld({position.x, position.y, position.z + z}, {0.0f, 0.0f, 1.0f}),
+                              .light = {.type = LightType::Point, .color = color, .strength = 3.5f}};
         };
-        const auto addPoint = [&](const char *name, const XMFLOAT3 &color, const XMFLOAT3 &position) {
-            addLight(name, LocalLight{.type = LightType::Point, .color = color, .strength = 3.5f}, position,
-                     {0.0f, 0.0f, 1.0f});
+        const auto spot = [z](const char *name, const XMFLOAT3 &color, const XMFLOAT3 &position) {
+            return SavedLight{.name = name,
+                              .world = MarkerWorld({position.x, position.y, position.z + z}, kSpotDirection),
+                              .light = {.type = LightType::Spot, .color = color, .strength = 1.5f}};
         };
-        const auto addSpot = [&](const char *name, const XMFLOAT3 &color, const XMFLOAT3 &position) {
-            addLight(name, LocalLight{.type = LightType::Spot, .color = color, .strength = 1.5f}, position,
-                     kSpotDirection);
-        };
-        addPoint("Point light 1", {0.0f, 0.0f, 1.0f}, {-6.0f, 0.0f, 6.0f});
-        addPoint("Point light 2", {1.0f, 0.0f, 0.0f}, {6.0f, 0.0f, 6.0f});
-        addSpot("Spot light 1", {1.0f, 0.55f, 0.2f}, {5.0f, 2.0f, 12.0f});
-        addSpot("Spot light 2", {0.0f, 1.0f, 0.0f}, {-5.0f, 2.0f, 12.0f});
+        return {point("Point light 1", {0.0f, 0.0f, 1.0f}, {-6.0f, 0.0f, 6.0f}),
+                point("Point light 2", {1.0f, 0.0f, 0.0f}, {6.0f, 0.0f, 6.0f}),
+                spot("Spot light 1", {1.0f, 0.55f, 0.2f}, {5.0f, 2.0f, 12.0f}),
+                spot("Spot light 2", {0.0f, 1.0f, 0.0f}, {-5.0f, 2.0f, 12.0f})};
+    }
+
+    void AddLights(scene::Scene &scene, assets::AssetCache &cache, std::span<const SavedLight> lights) {
+        for (const SavedLight &saved : lights) {
+            scene.AddLight(saved.name, cache.SphereModel(MarkerMaterial(cache, saved.light.color)), saved.world,
+                           saved.light);
+        }
+    }
+
+    std::vector<SavedLight> SceneLights(const scene::Scene &scene) {
+        std::vector<SavedLight> lights;
+        for (const scene::ObjectId id : scene.LightObjects()) {
+            const scene::SceneObject &object = scene.Object(id);
+            lights.push_back({.name = object.name, .world = object.world, .light = *scene.Light(id)});
+        }
+        return lights;
     }
 
     void RecolorMarker(scene::Scene &scene, assets::AssetCache &cache, scene::ObjectId id) {

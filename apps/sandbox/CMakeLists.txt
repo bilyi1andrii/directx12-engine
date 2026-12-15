@@ -11,6 +11,7 @@ target_include_directories(sandbox_save PUBLIC "${PROJECT_SOURCE_DIR}/apps")
 target_link_libraries(sandbox_save
         PUBLIC
         engine_core
+        engine_renderdata
         PRIVATE
         nlohmann_json::nlohmann_json)
 

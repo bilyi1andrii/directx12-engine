@@ -18,6 +18,7 @@
 #include "core/Utf8.h"
 #include "core/Window.h"
 #include "render/Renderer.h"
+#include "renderdata/ShadowView.h"
 #include "ui/DebugUI.h"
 #include "ui/LightsWindow.h"
 
@@ -76,14 +77,14 @@ namespace sandbox {
                            const std::optional<SandboxSave> &saved)
         : m_shell(shell), m_smokeTest(MakeSmokeTest(options)), m_keepScene(UsesSave(options)),
           m_camera(MakeStartCamera()), m_assets(shell.Renderer().Resources()),
-          m_grid(m_scene, m_assets, shell.Renderer().Resources(), options, saved), m_models(m_scene, m_assets),
+          m_grid(m_assets, shell.Renderer().Resources(), options, saved), m_models(m_scene, m_assets),
           m_sceneInfo(m_grid.Describe()) {
         if (m_smokeTest) {
             SmokeTestScript::AddModels(m_models, options.modelPath);
         } else {
             AddDefaultModels(m_models, options, saved);
         }
-        m_cubes = AddCubesAndLights(m_scene, m_assets, !m_models.Empty());
+        m_cubes = AddCubesAndLights(m_scene, m_assets, !m_models.Empty(), saved);
         AddMaterialWall(m_scene, m_assets, m_grid.FarEdgeZ() + kMaterialWallGap);
         if (saved) {
             RestoreNamedCubes(m_scene, m_cubes.named, *saved);
@@ -212,7 +213,7 @@ namespace sandbox {
                                .cpuRecordMs = m_frameTimes.CpuRecordMs(),
                                .gpuTotalMs = m_frameTimes.GpuTotalMs(),
                                .gpuPasses = m_frameTimes.GpuPasses(),
-                               .objectCount = m_scene.ObjectCount(),
+                               .objectCount = m_scene.ObjectCount() + m_grid.CubeCount(),
                                .sceneInfo = m_sceneInfo,
                                .cameraPosition = m_camera.position,
                                .cameraSpeedScale = m_cameraController.SpeedScale()},
@@ -266,8 +267,10 @@ namespace sandbox {
         renderer.BeginFrame(window.Width(), window.Height(), m_settings);
         const auto recordStart = chrono::steady_clock::now();
         m_renderList.Clear();
+        m_grid.Submit(m_renderList);
         scene::Extract(m_scene, m_renderList, scene::Mobility::Movable);
         scene::Extract(m_scene, m_lights);
+        m_lights.shadowBounds = render::Union(m_lights.shadowBounds, m_grid.Bounds());
         renderer.Render(view, m_lights, m_renderList, m_grid.StaticLists(), uiDrawData);
         const chrono::duration<double, std::milli> recordMs = chrono::steady_clock::now() - recordStart;
         m_frameTimes.Add(m_frameTimer.DeltaSeconds(), recordMs.count(), renderer.GpuTimes());

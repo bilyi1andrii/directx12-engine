@@ -40,6 +40,65 @@ namespace sandbox {
             return matrix;
         }
 
+        [[nodiscard]] json Float3ToJson(const DirectX::XMFLOAT3 &value) {
+            return json::array({value.x, value.y, value.z});
+        }
+
+        [[nodiscard]] DirectX::XMFLOAT3 Float3FromJson(const json &values) {
+            return {values.at(0).get<float>(), values.at(1).get<float>(), values.at(2).get<float>()};
+        }
+
+        [[nodiscard]] json EnvironmentToJson(const render::LightEnvironment &environment) {
+            const render::DirectionalLight &directional = environment.directional;
+            return {{"ambientColor", Float3ToJson(environment.ambientColor)},
+                    {"ambientStrength", environment.ambientStrength},
+                    {"specularColor", Float3ToJson(environment.specularColor)},
+                    {"shininess", environment.shininess},
+                    {"directional",
+                     {{"enabled", directional.enabled},
+                      {"direction", Float3ToJson(directional.direction)},
+                      {"color", Float3ToJson(directional.color)},
+                      {"strength", directional.strength}}}};
+        }
+
+        [[nodiscard]] render::LightEnvironment EnvironmentFromJson(const json &values) {
+            const json &directional = values.at("directional");
+            return {.ambientColor = Float3FromJson(values.at("ambientColor")),
+                    .ambientStrength = values.at("ambientStrength").get<float>(),
+                    .specularColor = Float3FromJson(values.at("specularColor")),
+                    .shininess = values.at("shininess").get<float>(),
+                    .directional = {.enabled = directional.at("enabled").get<bool>(),
+                                    .direction = Float3FromJson(directional.at("direction")),
+                                    .color = Float3FromJson(directional.at("color")),
+                                    .strength = directional.at("strength").get<float>()}};
+        }
+
+        [[nodiscard]] json LightToJson(const SavedLight &saved) {
+            const render::LocalLight &light = saved.light;
+            return {{"name", saved.name},
+                    {"world", MatrixToJson(saved.world)},
+                    {"type", light.type == render::LightType::Spot ? "spot" : "point"},
+                    {"enabled", light.enabled},
+                    {"color", Float3ToJson(light.color)},
+                    {"strength", light.strength},
+                    {"attenuation", Float3ToJson(light.attenuation)},
+                    {"innerAngle", light.innerAngleDegrees},
+                    {"outerAngle", light.outerAngleDegrees}};
+        }
+
+        [[nodiscard]] SavedLight LightFromJson(const json &values) {
+            return {.name = values.at("name").get<std::string>(),
+                    .world = MatrixFromJson(values.at("world")),
+                    .light = {.type = values.at("type").get<std::string>() == "spot" ? render::LightType::Spot
+                                                                                     : render::LightType::Point,
+                              .enabled = values.at("enabled").get<bool>(),
+                              .color = Float3FromJson(values.at("color")),
+                              .strength = values.at("strength").get<float>(),
+                              .attenuation = Float3FromJson(values.at("attenuation")),
+                              .innerAngleDegrees = values.at("innerAngle").get<float>(),
+                              .outerAngleDegrees = values.at("outerAngle").get<float>()}};
+        }
+
         [[nodiscard]] std::string PathToJson(const fs::path &path, const fs::path &root) {
             const fs::path relative = path.lexically_normal().lexically_relative(root.lexically_normal());
             const bool inside = !relative.empty() && *relative.begin() != "..";
@@ -75,11 +134,15 @@ namespace sandbox {
             if (const auto grid = parsed.find("grid"); grid != parsed.end()) {
                 save.gridCount = grid->value("count", 0u);
                 save.gridMode = grid->value("mode", std::string{});
-                for (const json &cube : grid->value("cubes", json::array())) {
-                    save.gridCubes.push_back(
-                        {.index = cube.at("index").get<uint32_t>(), .world = MatrixFromJson(cube.at("world"))});
+            }
+            if (const auto environment = parsed.find("environment"); environment != parsed.end()) {
+                save.environment = EnvironmentFromJson(*environment);
+            }
+            if (const auto lights = parsed.find("lights"); lights != parsed.end()) {
+                save.lights.emplace();
+                for (const json &light : *lights) {
+                    save.lights->push_back(LightFromJson(light));
                 }
-                save.removedGridCubes = grid->value("removed", std::vector<uint32_t>{});
             }
             for (const json &cube : parsed.value("cubes", json::array())) {
                 save.cubes.push_back(
@@ -101,13 +164,7 @@ namespace sandbox {
 
     std::expected<void, std::string> WriteSandboxSave(const fs::path &file, const SandboxSave &save,
                                                       const fs::path &root) {
-        json grid{{"count", save.gridCount},
-                  {"mode", save.gridMode},
-                  {"cubes", json::array()},
-                  {"removed", save.removedGridCubes}};
-        for (const SavedGridCube &cube : save.gridCubes) {
-            grid["cubes"].push_back({{"index", cube.index}, {"world", MatrixToJson(cube.world)}});
-        }
+        json grid{{"count", save.gridCount}, {"mode", save.gridMode}};
         json cubes = json::array();
         for (const SavedCube &cube : save.cubes) {
             cubes.push_back({{"name", cube.name}, {"world", MatrixToJson(cube.world)}});
@@ -120,9 +177,18 @@ namespace sandbox {
         for (const fs::path &path : save.removedModels) {
             removedModels.push_back(PathToJson(path, root));
         }
-        const json document{{"version", kSaveVersion},     {"grid", std::move(grid)},
-                            {"cubes", std::move(cubes)},   {"removedCubes", save.removedCubes},
-                            {"models", std::move(models)}, {"removedModels", std::move(removedModels)}};
+        json document{{"version", kSaveVersion},     {"grid", std::move(grid)},
+                      {"cubes", std::move(cubes)},   {"removedCubes", save.removedCubes},
+                      {"models", std::move(models)}, {"removedModels", std::move(removedModels)}};
+        if (save.environment) {
+            document["environment"] = EnvironmentToJson(*save.environment);
+        }
+        if (save.lights) {
+            json &lights = document["lights"] = json::array();
+            for (const SavedLight &light : *save.lights) {
+                lights.push_back(LightToJson(light));
+            }
+        }
 
         const std::string name = core::ToUtf8(file.native());
         std::error_code ec;

@@ -67,7 +67,8 @@ namespace sandbox {
         models.AddRow(newModels);
     }
 
-    SandboxCubes AddCubesAndLights(scene::Scene &scene, assets::AssetCache &assets, bool besideModels) {
+    SandboxCubes AddCubesAndLights(scene::Scene &scene, assets::AssetCache &assets, bool besideModels,
+                                   const std::optional<SandboxSave> &saved) {
         SandboxCubes cubes;
         if (!besideModels) {
             cubes.spinning = AddCube(
@@ -81,7 +82,10 @@ namespace sandbox {
             AddCube(scene, assets, "Green cube", assets.SolidColor(60, 170, 70), 5.0f, z),
             AddCube(scene, assets, "Blue cube", assets.SolidColor(50, 110, 220), 0.0f, z + 5.0f),
         };
-        AddDefaultLights(scene, assets, z);
+        if (saved && saved->environment) {
+            scene.Environment() = *saved->environment;
+        }
+        AddLights(scene, assets, saved && saved->lights ? *saved->lights : DefaultLights(z));
         return cubes;
     }
 } // namespace sandbox

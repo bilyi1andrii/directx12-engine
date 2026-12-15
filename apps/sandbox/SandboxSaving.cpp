@@ -6,6 +6,7 @@
 #include <system_error>
 #include <utility>
 
+#include "SandboxLights.h"
 #include "SandboxScene.h"
 #include "common/GridSetup.h"
 #include "core/Error.h"
@@ -32,8 +33,8 @@ namespace sandbox {
         const fs::path file = SavePath();
         std::expected<SandboxSave, core::Error> save = ReadSandboxSave(file, RepositoryRoot());
         if (save) {
-            LogInfo("Scene: {} ({} models, {} cubes, {} grid cubes)", core::ToUtf8(file.native()), save->models.size(),
-                    save->cubes.size(), save->gridCubes.size());
+            LogInfo("Scene: {} ({} models, {} cubes)", core::ToUtf8(file.native()), save->models.size(),
+                    save->cubes.size());
             return std::move(*save);
         }
         if (save.error().code == core::ErrorCode::FileNotFound) {
@@ -69,8 +70,8 @@ namespace sandbox {
                    const SandboxModels &models) {
         SandboxSave save{.gridCount = grid.Count(),
                          .gridMode = std::string(apps::ToString(grid.Mode())),
-                         .gridCubes = grid.MovedCubes(),
-                         .removedGridCubes = grid.RemovedCubes()};
+                         .environment = scene.Environment(),
+                         .lights = SceneLights(scene)};
         for (const scene::ObjectId id : namedCubes) {
             const scene::SceneObject &cube = scene.Object(id);
             if (cube.removed) {
