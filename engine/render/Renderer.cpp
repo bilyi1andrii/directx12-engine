@@ -216,6 +216,7 @@ namespace render {
         m_context.Close();
 
         m_resources.UploadPendingMaterials();
+        m_resources.DestroyReleased(CurrentFrame());
         // submit uploads first, so their copies finish before this frame's draws
         if (m_upload.IsRecording()) {
             m_upload.Submit(m_queue);

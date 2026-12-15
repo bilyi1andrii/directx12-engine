@@ -67,12 +67,22 @@ namespace assets {
             return bounds;
         }
 
+        template <typename F> void ForEachTexture(const render::MaterialInfo &material, F &&visit) {
+            visit(material.albedo);
+            visit(material.opacityMap);
+            for (const std::optional<TextureHandle> &map :
+                 {material.metallicMap, material.roughnessMap, material.occlusionMap, material.emissiveMap}) {
+                if (map) {
+                    visit(*map);
+                }
+            }
+        }
     } // namespace
 
     std::expected<const render::Model *, core::Error> AssetCache::LoadModel(const fs::path &path) {
         const std::wstring key = NormalizedPath(path).native();
         if (const auto it = m_models.find(key); it != m_models.end()) {
-            return &it->second;
+            return &it->second.model;
         }
 
         core::Timer timer;
@@ -82,14 +92,15 @@ namespace assets {
         }
 
         const std::wstring name = (path.parent_path().filename() / path.stem()).generic_wstring();
-        const std::vector<render::MeshHandle> meshes = m_gpu->CreateMesh(data->mesh, L"Model/" + name);
+        CachedModel cached{.meshes = m_gpu->CreateMesh(data->mesh, L"Model/" + name)};
+        const std::vector<render::MeshHandle> &meshes = cached.meshes;
 
         // each material made once per model
         std::vector<std::optional<MaterialHandle>> materials(data->materials.size());
         EmbeddedTextures embedded;
         const size_t texturesBefore = TextureCount();
 
-        render::Model model;
+        render::Model &model = cached.model;
         model.bounds = Bounds(*data);
         model.parts.reserve(data->nodes.size());
         for (const render::MeshNode &node : data->nodes) {
@@ -99,7 +110,10 @@ namespace assets {
             }
             std::optional<MaterialHandle> &material = materials[submesh.materialIndex];
             if (!material) {
-                material = MaterialFromFile(*data, data->materials[submesh.materialIndex], embedded, name);
+                auto &[info, use] = MaterialFromFile(*data, data->materials[submesh.materialIndex], embedded, name);
+                ++use.models;
+                cached.materials.push_back(info);
+                material = use.handle;
             }
             model.parts.push_back(render::ModelPart{.mesh = meshes[node.submesh],
                                                     .material = *material,
@@ -110,7 +124,32 @@ namespace assets {
 
         core::LogInfo("AssetCache: {} in {:.0f} ms: {} parts, {} new textures", core::ToUtf8(name), timer.ElapsedMs(),
                       model.parts.size(), TextureCount() - texturesBefore);
-        return &m_models.emplace(key, std::move(model)).first->second;
+        return &m_models.emplace(key, std::move(cached)).first->second.model;
+    }
+
+    void AssetCache::UnloadModel(const fs::path &path) {
+        const auto node = m_models.extract(NormalizedPath(path).native());
+        const CachedModel &cached = node.mapped();
+        m_gpu->ReleaseMesh(cached.meshes);
+        for (const render::MaterialInfo &info : cached.materials) {
+            const auto it = m_materials.find(info);
+            MaterialUse &use = it->second;
+            if (--use.models > 0 || use.pinned) {
+                continue;
+            }
+            ForEachTexture(info, [this](TextureHandle texture) { ReleaseTextureUse(texture); });
+            m_materials.erase(it);
+        }
+    }
+
+    void AssetCache::ReleaseTextureUse(TextureHandle texture) {
+        const auto it = m_modelTextures.find(texture.index);
+        if (it == m_modelTextures.end() || --it->second.materials > 0) {
+            return;
+        }
+        m_gpu->ReleaseTexture(texture);
+        m_textures.erase(it->second.key);
+        m_modelTextures.erase(it);
     }
 
     const render::Model &AssetCache::CubeModel(TextureHandle texture) {
@@ -143,6 +182,12 @@ namespace assets {
     }
 
     TextureHandle AssetCache::LoadTexture(const fs::path &path, TextureUsage usage) {
+        const TextureHandle handle = LoadFileTexture(path, usage);
+        m_modelTextures.erase(handle.index);
+        return handle;
+    }
+
+    TextureHandle AssetCache::LoadFileTexture(const fs::path &path, TextureUsage usage) {
         const std::wstring key = std::format(L"{}|{}", NormalizedPath(path).native(), static_cast<int>(usage));
         if (const auto it = m_textures.find(key); it != m_textures.end()) {
             return it->second;
@@ -151,6 +196,7 @@ namespace assets {
         TextureHandle handle;
         if (const std::expected<render::TextureData, core::Error> data = ImportTexture(path, usage)) {
             handle = CreateTexture(*data, path.filename().native());
+            m_modelTextures.emplace(handle.index, TextureUse{.key = key});
         } else {
             core::LogWarning("AssetCache: {}. Using the grey texture.", data.error().message);
             handle = m_gpu->UnloadedTexture();
@@ -159,8 +205,10 @@ namespace assets {
         return handle;
     }
 
-    MaterialHandle AssetCache::MaterialFromFile(const render::ModelData &model, const render::MaterialDesc &material,
-                                                EmbeddedTextures &embedded, std::wstring_view modelName) {
+    AssetCache::Materials::value_type &AssetCache::MaterialFromFile(const render::ModelData &model,
+                                                                    const render::MaterialDesc &material,
+                                                                    EmbeddedTextures &embedded,
+                                                                    std::wstring_view modelName) {
         const std::optional<TextureHandle> albedo =
             MaterialTexture(model, material.albedo, TextureUsage::Diffuse, embedded, modelName);
         const DirectX::XMFLOAT4 &factor = material.baseColor;
@@ -209,14 +257,14 @@ namespace assets {
             }
             info.opacityMap = mask ? *mask : SolidColor(255, 255, 255);
         }
-        return Material(info);
+        return AddMaterial(info);
     }
 
     std::optional<TextureHandle> AssetCache::MaterialTexture(const render::ModelData &model,
                                                              const render::TextureSource &source, TextureUsage usage,
                                                              EmbeddedTextures &embedded, std::wstring_view modelName) {
         if (const auto *file = std::get_if<fs::path>(&source)) {
-            return LoadTexture(*file, usage);
+            return LoadFileTexture(*file, usage);
         }
         const auto *inFile = std::get_if<render::EmbeddedTexture>(&source);
         if (inFile == nullptr) {
@@ -228,6 +276,7 @@ namespace assets {
             if (const auto data = ImportTextureFromMemory(image.bytes, image.formatHint, usage)) {
                 it->second = CreateTexture(
                     *data, std::format(L"{}/Embedded {} ({})", modelName, inFile->index, UsageName(usage)));
+                m_modelTextures.emplace(it->second.index, TextureUse{});
             } else {
                 core::LogWarning("AssetCache: {} of {}. Using the grey texture.", data.error().message,
                                  core::ToUtf8(modelName));
@@ -238,6 +287,12 @@ namespace assets {
     }
 
     MaterialHandle AssetCache::Material(const render::MaterialInfo &material) {
+        MaterialUse &use = AddMaterial(material).second;
+        use.pinned = true;
+        return use.handle;
+    }
+
+    AssetCache::Materials::value_type &AssetCache::AddMaterial(const render::MaterialInfo &material) {
         render::MaterialInfo used = material;
         const render::MaterialInfo defaults;
         // reset unused fields, so equal-looking materials share handle
@@ -249,21 +304,25 @@ namespace assets {
         }
 
         if (const auto it = m_materials.find(used); it != m_materials.end()) {
-            return it->second;
+            return *it;
         }
         const MaterialHandle handle = m_gpu->CreateMaterial(used);
-        m_materials.emplace(used, handle);
-        return handle;
+        ForEachTexture(used, [this](TextureHandle texture) {
+            if (const auto it = m_modelTextures.find(texture.index); it != m_modelTextures.end()) {
+                ++it->second.materials;
+            }
+        });
+        return *m_materials.emplace(used, MaterialUse{.handle = handle}).first;
     }
 
     size_t AssetCache::MaterialInfoHash::operator()(const render::MaterialInfo &material) const noexcept {
         const auto &[red, green, blue, alpha] = material.baseColor;
         const auto &[emissiveRed, emissiveGreen, emissiveBlue] = material.emissive;
-        return core::HashAll(material.albedo.index, material.shading, material.doubleSided, red, green, blue, alpha,
-                       material.alphaMode, material.alphaCutoff, material.opacityMap.index, material.metallic,
-                       material.roughness, emissiveRed, emissiveGreen, emissiveBlue, MapIndex(material.metallicMap),
-                       MapIndex(material.roughnessMap), material.packedMetallicRoughness,
-                       MapIndex(material.occlusionMap), MapIndex(material.emissiveMap));
+        return core::HashAll(
+            material.albedo.index, material.shading, material.doubleSided, red, green, blue, alpha, material.alphaMode,
+            material.alphaCutoff, material.opacityMap.index, material.metallic, material.roughness, emissiveRed,
+            emissiveGreen, emissiveBlue, MapIndex(material.metallicMap), MapIndex(material.roughnessMap),
+            material.packedMetallicRoughness, MapIndex(material.occlusionMap), MapIndex(material.emissiveMap));
     }
 
     TextureHandle AssetCache::SolidColor(uint8_t red, uint8_t green, uint8_t blue) {
