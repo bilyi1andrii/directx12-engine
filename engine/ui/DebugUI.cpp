@@ -9,20 +9,14 @@
 // After imgui.h: ImGuizmo.h uses its types
 #include <ImGuizmo.h>
 
+#include "ui/EditorTheme.h"
+
 // imgui_impl_win32.h declares it only inside "#if 0", so that the header needs no <windows.h>
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 namespace ui {
     namespace {
         constexpr float kPanelMargin = 10.0f;
-
-        void ApplyDpiScale(float dpiScale) {
-            ImGuiStyle style;
-            ImGui::StyleColorsDark(&style);
-            style.ScaleAllSizes(dpiScale);
-            style.FontScaleDpi = dpiScale;
-            ImGui::GetStyle() = style;
-        }
 
         bool BeginSelectionWindow() {
             const float margin = kPanelMargin * ImGui::GetStyle().FontScaleDpi;
@@ -41,7 +35,8 @@ namespace ui {
         // Keyboard navigation stays off: a focused panel would keep WantCaptureKeyboard and block the camera keys
 
         m_dpiScale = ImGui_ImplWin32_GetDpiScaleForHwnd(window.Handle());
-        ApplyDpiScale(m_dpiScale);
+        ApplyEditorStyle(m_dpiScale);
+        LoadEditorFont();
 
         if (!ImGui_ImplWin32_Init(window.Handle())) {
             ImGui::DestroyContext(m_context);
@@ -64,7 +59,7 @@ namespace ui {
         const float dpiScale = ImGui_ImplWin32_GetDpiScaleForHwnd(ImGui::GetMainViewport()->PlatformHandleRaw);
         if (dpiScale != m_dpiScale) {
             m_dpiScale = dpiScale;
-            ApplyDpiScale(dpiScale);
+            ApplyEditorStyle(dpiScale);
         }
         ImGui::NewFrame();
         ImGuizmo::BeginFrame();

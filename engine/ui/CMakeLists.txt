@@ -3,6 +3,8 @@
 add_library(engine_ui STATIC
         DebugUI.cpp
         DebugUI.h
+        EditorTheme.cpp
+        EditorTheme.h
         LightsWindow.cpp
         LightsWindow.h)
 
