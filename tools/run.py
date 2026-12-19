@@ -3,6 +3,8 @@ under PresentMon (frame times) and typeperf (process memory).
 
 usage: python tools/run.py tools/series/<name>.json [--repeats N] [--presentmon PATH]
 
+A series' exe, args and cwd may name environment variables (${MINIENGINE}) and the run's folder ({run_dir}).
+
 Writes results/compare/<series>/<YYYYMMDD-HHMMSS>/series.json and <config>/<run>/{presentmon.csv, memory.csv,
 presentmon.log, run.json}. run.json is written last, so a folder without it is a failed run.
 """
@@ -74,14 +76,22 @@ def close(proc, timeout_s=15):
         proc.wait()
 
 
+def expand(text, run_dir):
+    expanded = os.path.expandvars(text)
+    if "${" in expanded:
+        raise RuntimeError(f"set the environment variable in '{text}'")
+    return expanded.replace("{run_dir}", str(run_dir))
+
+
 def run_once(cfg, settings, run_dir, presentmon):
     run_dir.mkdir(parents=True)
-    exe = ROOT / cfg["exe"]
-    command = [str(exe), *(a.format(run_dir=run_dir) for a in cfg.get("args", []))]
+    exe = ROOT / expand(cfg["exe"], run_dir)
+    command = [str(exe), *(expand(a, run_dir) for a in cfg.get("args", []))]
+    cwd = ROOT / expand(cfg["cwd"], run_dir) if "cwd" in cfg else exe.parent
     window_s = settings["warmup_s"] + settings["measure_s"]
     started = datetime.datetime.now().isoformat(timespec="seconds")
 
-    app = subprocess.Popen(command, cwd=exe.parent)
+    app = subprocess.Popen(command, cwd=cwd)
     with open(run_dir / "presentmon.log", "w", encoding="utf-8") as log:
         pm = subprocess.Popen([presentmon, "--process_id", str(app.pid), "--output_stdout", "--v2_metrics",
                                "--no_console_stats", "--stop_existing_session"],

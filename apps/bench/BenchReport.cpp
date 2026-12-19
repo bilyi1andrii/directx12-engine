@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -13,6 +14,7 @@
 #include "core/Log.h"
 #include "core/Utf8.h"
 #include "renderdata/RendererSettings.h"
+#include "scene/CameraPath.h"
 
 namespace fs = std::filesystem;
 namespace chrono = std::chrono;
@@ -27,6 +29,16 @@ namespace bench {
 #else
         constexpr std::string_view kBuildConfig = ENGINE_BUILD_CONFIG;
 #endif
+
+        std::string DescribePose(const scene::CameraPose &pose) {
+            return std::format("eye {} {} {}, target {} {} {}", pose.position.x, pose.position.y, pose.position.z,
+                               pose.target.x, pose.target.y, pose.target.z);
+        }
+
+        std::string DescribeSun(const BenchSun &sun) {
+            return std::format("toward {} {} {}, strength {}", sun.towardSun.x, sun.towardSun.y, sun.towardSun.z,
+                               sun.strength);
+        }
 
         std::vector<RunField> RunInfo(const BenchOptions &options, const BenchRun &run, std::string_view started,
                                       double medianFrameMs, double medianRecordMs, double medianGpuMs) {
@@ -43,9 +55,12 @@ namespace bench {
                 {"transparent_draws", std::format("{}", run.objectCount * run.transparentDrawsPerObject)},
                 {"triangles", std::format("{}", run.triangleCount)},
                 {"lights", run.lights},
+                {"sun", options.sun ? DescribeSun(*options.sun) : "stress"},
                 {"draw_path", instanced ? "instanced" : "non-instanced"},
                 {"resolution", std::format("{}x{}", run.width, run.height)},
-                {"window", "borderless fullscreen"},
+                {"window", options.window == BenchWindow::Borderless ? "borderless fullscreen" : "windowed"},
+                {"camera", options.camera ? DescribePose(*options.camera) : "path"},
+                {"fov", std::format("{}", options.fovDegrees)},
                 {"vsync", "off"},
                 {"tearing", run.tearingSupported ? "supported" : "not supported"},
                 {"warmup_frames", std::format("{}", options.warmupFrames)},

@@ -44,7 +44,8 @@ namespace {
 
     std::expected<bench::BenchRun, std::string> RunBench(const BenchOptions &options,
                                                          rhi::ValidationStats &validation) {
-        apps::AppShell shell({.title = L"D3D12 Engine - bench", .fullscreen = true}, validation);
+        apps::AppShell shell(
+            {.title = L"D3D12 Engine - bench", .fullscreen = options.window == BenchWindow::Borderless}, validation);
         if (!shell.Renderer().TearingSupported()) {
             LogWarning("Tearing not supported: Present without vsync may still wait for the display");
         }
