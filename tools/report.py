@@ -38,6 +38,7 @@ def run_figures(frames):
     ft = frames["FrameTime"]
     return {"frame_ms": ft.median(), "p95_ms": ft.quantile(0.95), "p99_ms": ft.quantile(0.99),
             "cpu_busy_ms": frames["CPUBusy"].median(), "gpu_busy_ms": frames["GPUBusy"].mean(),
+            "gpu_busy_median_ms": frames["GPUBusy"].median(),
             "gpu_util": frames["GPUBusy"].sum() / ft.sum(), "latency_ms": frames["DisplayLatency"].median(),
             "present_mode": frames["PresentMode"].mode().iloc[0]}
 
@@ -67,7 +68,8 @@ def summarise(runs, order):
 
 
 def markdown(summary, series):
-    header = ("| config | runs | frame ms (range) | p95 ms | p99 ms | FPS | CPU busy ms | GPU busy ms (mean) | GPU util "
+    header = ("| config | runs | frame ms (range) | p95 ms | p99 ms | FPS | CPU busy ms | GPU busy ms (mean) "
+              "| GPU busy ms (median) | GPU util "
               "| display latency ms | VRAM MB | shared MB | RAM MB | present mode |")
     lines = [f"# {series['name']}", "", f"{series.get('gpu', '')} {series.get('driver', '')}; "
              f"{series['repeats']} repeats; warm-up {series['settings']['warmup_s']} s, "
@@ -76,6 +78,7 @@ def markdown(summary, series):
     for name, r in summary.iterrows():
         lines.append(f"| {name} | {r.runs} | {r.frame_ms:.3f} ({r.frame_ms_min:.3f}-{r.frame_ms_max:.3f}) "
                      f"| {r.p95_ms:.3f} | {r.p99_ms:.3f} | {r.fps:.0f} | {r.cpu_busy_ms:.3f} | {r.gpu_busy_ms:.3f} "
+                     f"| {r.gpu_busy_median_ms:.3f} "
                      f"| {r.gpu_util:.0%} | {r.latency_ms:.2f} | {r.vram_mb:.0f} | {r.shared_mb:.0f} "
                      f"| {r.ram_mb:.0f} | {r.present_mode} |")
     return "\n".join(lines) + "\n"

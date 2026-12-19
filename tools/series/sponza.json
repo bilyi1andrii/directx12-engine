@@ -6,7 +6,7 @@
       "engine": "dx12",
       "exe": "build/x64-release/bin/bench.exe",
       "args": ["--model", "${MINIENGINE}/ModelViewer/Sponza/PBR/sponza2.gltf", "--count", "1", "--grid", "static",
-               "--window", "windowed", "--camera", "10.987,6.515,-0.387,0,0,0", "--fov", "45", "--lights", "sun",
+               "--window", "windowed", "--camera", "7.987,6.515,-0.387,-3,0,0", "--fov", "45", "--lights", "sun",
                "--sun", "0.335834,0.92388,-0.183467,12.566", "--warmup", "200", "--frames", "20000", "--out", "{run_dir}"],
       "self_exit": true
     },
@@ -14,7 +14,7 @@
       "name": "dx11",
       "engine": "dx11",
       "exe": "${DX11_ENGINE}/cmake-build-release-visual-studio/my_engine.exe",
-      "args": ["--model", "${MINIENGINE}/ModelViewer/Sponza/PBR/sponza2.gltf", "--camera", "10.987,6.515,-0.387,0,0,0",
+      "args": ["--model", "${MINIENGINE}/ModelViewer/Sponza/PBR/sponza2.gltf", "--camera", "7.987,6.515,-0.387,-3,0,0",
                "--fov", "45", "--sun", "0.335834,0.92388,-0.183467,12.566"]
     },
     {
@@ -22,14 +22,14 @@
       "engine": "miniengine",
       "exe": "${MINIENGINE}/Build/x64/Release/Output/ModelViewer/ModelViewer.exe",
       "cwd": "${MINIENGINE}/ModelViewer",
-      "args": ["-vendor", "nvidia", "-matched", "1"]
+      "args": ["-vendor", "nvidia", "-matched", "1", "-camera", "7.987,6.515,-0.387,-3,0,0"]
     },
     {
       "name": "miniengine-default",
       "engine": "miniengine",
       "exe": "${MINIENGINE}/Build/x64/Release/Output/ModelViewer/ModelViewer.exe",
       "cwd": "${MINIENGINE}/ModelViewer",
-      "args": ["-vendor", "nvidia"]
+      "args": ["-vendor", "nvidia", "-camera", "7.987,6.515,-0.387,-3,0,0"]
     }
   ]
 }
