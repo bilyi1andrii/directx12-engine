@@ -40,6 +40,20 @@ namespace bench {
                                sun.strength);
         }
 
+        std::string DescribeSunField(const BenchOptions &options) {
+            if (options.sun) {
+                return DescribeSun(*options.sun);
+            }
+            return options.lights == BenchLights::Off ? "none" : "stress";
+        }
+
+        std::string DescribeCamera(const BenchOptions &options) {
+            if (options.cameraAtPathStart) {
+                return "path start";
+            }
+            return options.camera ? DescribePose(*options.camera) : "path";
+        }
+
         std::vector<RunField> RunInfo(const BenchOptions &options, const BenchRun &run, std::string_view started,
                                       double medianFrameMs, double medianRecordMs, double medianGpuMs) {
             const bool instanced = options.drawPath == render::DrawPath::Instanced;
@@ -55,11 +69,11 @@ namespace bench {
                 {"transparent_draws", std::format("{}", run.objectCount * run.transparentDrawsPerObject)},
                 {"triangles", std::format("{}", run.triangleCount)},
                 {"lights", run.lights},
-                {"sun", options.sun ? DescribeSun(*options.sun) : "stress"},
+                {"sun", DescribeSunField(options)},
                 {"draw_path", instanced ? "instanced" : "non-instanced"},
                 {"resolution", std::format("{}x{}", run.width, run.height)},
                 {"window", options.window == BenchWindow::Borderless ? "borderless fullscreen" : "windowed"},
-                {"camera", options.camera ? DescribePose(*options.camera) : "path"},
+                {"camera", DescribeCamera(options)},
                 {"fov", std::format("{}", options.fovDegrees)},
                 {"vsync", "off"},
                 {"tearing", run.tearingSupported ? "supported" : "not supported"},

@@ -4,6 +4,7 @@
 #include <chrono>
 #include <format>
 #include <optional>
+#include <span>
 #include <utility>
 
 #include <DirectXMath.h>
@@ -57,6 +58,14 @@ namespace bench {
             return scene::CameraPose{.position = place(pose->position), .target = place(pose->target)};
         }
 
+        std::optional<scene::CameraPose> FixedPose(const BenchOptions &options, const StressGrid &grid,
+                                                   std::span<const scene::CameraKeyframe> path) {
+            if (options.cameraAtPathStart) {
+                return scene::EvaluateCameraPath(path, 0);
+            }
+            return PlaceInGrid(options.camera, grid);
+        }
+
         scene::Camera MakeCamera(const StressGrid &grid, const BenchOptions &options) {
             scene::Camera camera;
             camera.fovDegrees = options.fovDegrees;
@@ -77,6 +86,11 @@ namespace bench {
         }
 
         render::LightSet MakeLights(const StressGrid &grid, const BenchOptions &options) {
+            if (options.lights == BenchLights::Off) {
+                render::LightSet none;
+                none.environment.directional.enabled = false;
+                return none;
+            }
             render::LightSet lights = grid.Lights();
             if (options.lights == BenchLights::Sun) {
                 lights.points.clear();
@@ -115,7 +129,7 @@ namespace bench {
     BenchApp::BenchApp(apps::AppShell &shell, const BenchOptions &options, const render::Model &model)
         : m_shell(shell), m_options(options),
           m_grid(shell.Renderer().Resources(), options.gridMode, options.count, model), m_path(m_grid.CameraPath()),
-          m_fixedPose(PlaceInGrid(options.camera, m_grid)), m_camera(MakeCamera(m_grid, options)),
+          m_fixedPose(FixedPose(options, m_grid, m_path)), m_camera(MakeCamera(m_grid, options)),
           m_settings{.drawPath = options.drawPath, .vsync = false}, m_lights(MakeLights(m_grid, options)),
           m_run(DescribeRun(shell, m_grid, model, m_lights, options.frames)),
           m_gpuTimes(m_run.timings, options.warmupFrames) {

@@ -18,7 +18,7 @@
 #include "scene/CameraPath.h"
 
 enum class BenchWindow : uint8_t { Borderless, Windowed };
-enum class BenchLights : uint8_t { Stress, Sun };
+enum class BenchLights : uint8_t { Stress, Sun, Off };
 
 struct BenchSun {
     DirectX::XMFLOAT3 towardSun{}; // model file's coordinates
@@ -35,6 +35,7 @@ struct BenchOptions {
     std::filesystem::path outDir = "results";
     BenchWindow window = BenchWindow::Borderless;
     std::optional<scene::CameraPose> camera; // model file's coordinates
+    bool cameraAtPathStart = false;
     float fovDegrees = 60.0f;
     BenchLights lights = BenchLights::Stress;
     std::optional<BenchSun> sun;
@@ -43,7 +44,8 @@ struct BenchOptions {
 inline constexpr std::string_view kBenchUsage =
     "Usage: bench.exe [--model FILE] [--grid static|dynamic] [--count N] [--instanced 1|0]\n"
     "                 [--frames N] [--warmup N] [--out DIR] [--window borderless|windowed]\n"
-    "                 [--camera EX,EY,EZ,TX,TY,TZ] [--fov DEG] [--lights stress|sun] [--sun DX,DY,DZ,S]\n"
+    "                 [--camera EX,EY,EZ,TX,TY,TZ|path-start] [--fov DEG] [--lights stress|sun|off]\n"
+    "                 [--sun DX,DY,DZ,S]\n"
     "  --model FILE       the model to draw copies of; needs --count (default: a cube)\n"
     "  --grid MODE        static: uploaded once; dynamic: rebuilt and uploaded every frame (default)\n"
     "  --count N          copies in the grid, rounded up to a square n x n (default for the cube: 50000)\n"
@@ -53,8 +55,10 @@ inline constexpr std::string_view kBenchUsage =
     "  --out DIR          results folder (default results)\n"
     "  --window MODE      borderless: fullscreen at the monitor's resolution (default); windowed: 1280x720\n"
     "  --camera E,T       a fixed camera at eye E looking at T, in the model file's coordinates (default: the path)\n"
+    "  --camera path-start  a fixed camera at the path's first pose\n"
     "  --fov DEG          vertical field of view, 0 < DEG < 180 (default 60)\n"
-    "  --lights SET       stress: the sun and 4 point and spot lights (default); sun: the sun only\n"
+    "  --lights SET       stress: the sun and 4 point and spot lights (default); sun: the sun only;\n"
+    "                     off: no lights, opaque models only, drawn unlit (no shadows)\n"
     "  --sun D,S          a white sun in direction D from the scene, in the model file's coordinates, strength S > 0";
 
 [[nodiscard]] std::expected<BenchOptions, std::string> ParseBenchOptions(std::span<const std::string> args);

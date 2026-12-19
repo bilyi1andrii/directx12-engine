@@ -1,6 +1,7 @@
 """Summarises a series written by tools/run.py. Per run: the frames between warmup_s and warmup_s + measure_s after
 the first frame; per config: the median over its runs of each run's figures. Writes summary.csv, summary.md,
-frame_times.png and cpu_gpu_busy.png into the series folder.
+frame_times.png and cpu_gpu_busy.png into the series folder; scaling.png (against object count) replaces both
+when every config has params (objects, path).
 
 usage: python tools/report.py results/compare/<series>/<timestamp>
 """
@@ -36,7 +37,7 @@ def peak_memory(run_dir):
 
 def run_figures(frames):
     ft = frames["FrameTime"]
-    return {"frame_ms": ft.median(), "p95_ms": ft.quantile(0.95), "p99_ms": ft.quantile(0.99),
+    return {"frame_ms": ft.median(), "frame_mean_ms": ft.mean(), "p95_ms": ft.quantile(0.95), "p99_ms": ft.quantile(0.99),
             "cpu_busy_ms": frames["CPUBusy"].median(), "gpu_busy_ms": frames["GPUBusy"].mean(),
             "gpu_busy_median_ms": frames["GPUBusy"].median(),
             "gpu_util": frames["GPUBusy"].sum() / ft.sum(), "latency_ms": frames["DisplayLatency"].median(),
@@ -68,8 +69,8 @@ def summarise(runs, order):
 
 
 def markdown(summary, series):
-    header = ("| config | runs | frame ms (range) | p95 ms | p99 ms | FPS | CPU busy ms | GPU busy ms (mean) "
-              "| GPU busy ms (median) | GPU util "
+    header = ("| config | runs | frame ms (range) | frame ms (mean) | p95 ms | p99 ms | FPS | CPU busy ms "
+              "| GPU busy ms (mean) | GPU busy ms (median) | GPU util "
               "| display latency ms | VRAM MB | shared MB | RAM MB | present mode |")
     lines = [f"# {series['name']}", "", f"{series.get('gpu', '')} {series.get('driver', '')}; "
              f"{series['repeats']} repeats; warm-up {series['settings']['warmup_s']} s, "
@@ -77,8 +78,8 @@ def markdown(summary, series):
              "|" + "---|" * (header.count("|") - 1)]
     for name, r in summary.iterrows():
         lines.append(f"| {name} | {r.runs} | {r.frame_ms:.3f} ({r.frame_ms_min:.3f}-{r.frame_ms_max:.3f}) "
-                     f"| {r.p95_ms:.3f} | {r.p99_ms:.3f} | {r.fps:.0f} | {r.cpu_busy_ms:.3f} | {r.gpu_busy_ms:.3f} "
-                     f"| {r.gpu_busy_median_ms:.3f} "
+                     f"| {r.frame_mean_ms:.3f} | {r.p95_ms:.3f} | {r.p99_ms:.3f} | {r.fps:.0f} | {r.cpu_busy_ms:.3f} "
+                     f"| {r.gpu_busy_ms:.3f} | {r.gpu_busy_median_ms:.3f} "
                      f"| {r.gpu_util:.0%} | {r.latency_ms:.2f} | {r.vram_mb:.0f} | {r.shared_mb:.0f} "
                      f"| {r.ram_mb:.0f} | {r.present_mode} |")
     return "\n".join(lines) + "\n"
@@ -129,6 +130,34 @@ def plot_busy(summary, path):
     plt.close(fig)
 
 
+def plot_scaling(summary, configs, path):
+    params = pd.DataFrame([{"config": c["name"], "engine": c["engine"], **c["params"]} for c in configs])
+    data = params.join(summary, on="config").sort_values("objects")
+    engines = list(dict.fromkeys(params["engine"]))
+    paths = list(dict.fromkeys(params["path"]))
+    measures = [("frame_ms", "frame time, ms (median)"), ("cpu_busy_ms", "CPU busy, ms (median)"),
+                ("gpu_busy_ms", "GPU busy, ms (mean)")]
+    fig, axes = plt.subplots(1, len(measures), figsize=(12, 4.2), sharex=True)
+    for ax, (column, title) in zip(axes, measures):
+        for i, engine in enumerate(engines):
+            for j, draw_path in enumerate(paths):
+                line = data[(data["engine"] == engine) & (data["path"] == draw_path)]
+                ax.plot(line["objects"], line[column], color=SERIES_COLORS[i], linestyle=["-", "--"][j],
+                        linewidth=2, marker="o", markersize=6, label=f"{engine}, {draw_path}")
+        ax.set_xscale("log")
+        ax.set_xticks(sorted(params["objects"].unique()), [f"{n:,}" for n in sorted(params["objects"].unique())])
+        ax.minorticks_off()
+        ax.set_ylim(bottom=0)
+        ax.set_title(title, color=TEXT, fontsize=10, loc="left")
+        style(ax, "objects")
+        ax.grid(axis="y", color=GRID, linewidth=1)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, frameon=False, labelcolor=TEXT, ncols=len(labels), loc="upper center")
+    fig.tight_layout(rect=(0, 0, 1, 0.92))
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("series_dir", type=Path)
@@ -140,8 +169,11 @@ def main():
     runs.to_csv(series_dir / "runs.csv", index=False, float_format="%.4f")
     summary.to_csv(series_dir / "summary.csv", float_format="%.4f")
     (series_dir / "summary.md").write_text(markdown(summary, series), encoding="utf-8")
-    plot_frame_times(frames, order, series_dir / "frame_times.png")
-    plot_busy(summary, series_dir / "cpu_gpu_busy.png")
+    if all("params" in c for c in series["configs"]):
+        plot_scaling(summary, series["configs"], series_dir / "scaling.png")
+    else:
+        plot_frame_times(frames, order, series_dir / "frame_times.png")
+        plot_busy(summary, series_dir / "cpu_gpu_busy.png")
     print((series_dir / "summary.md").read_text(encoding="utf-8"))
 
 

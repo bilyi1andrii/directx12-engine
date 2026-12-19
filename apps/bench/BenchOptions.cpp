@@ -106,6 +106,10 @@ std::expected<BenchOptions, std::string> ParseBenchOptions(std::span<const std::
             }
             options.window = value == "borderless" ? BenchWindow::Borderless : BenchWindow::Windowed;
         } else if (arg == "--camera") {
+            if (value == "path-start") {
+                options.cameraAtPathStart = true;
+                continue;
+            }
             options.camera = ParsePose(value);
             if (!options.camera) {
                 return std::unexpected(std::format("--camera needs six numbers EX,EY,EZ,TX,TY,TZ, got '{}'", value));
@@ -117,10 +121,15 @@ std::expected<BenchOptions, std::string> ParseBenchOptions(std::span<const std::
             }
             options.fovDegrees = *fov;
         } else if (arg == "--lights") {
-            if (value != "stress" && value != "sun") {
-                return std::unexpected(std::format("--lights needs stress or sun, got '{}'", value));
+            if (value == "stress") {
+                options.lights = BenchLights::Stress;
+            } else if (value == "sun") {
+                options.lights = BenchLights::Sun;
+            } else if (value == "off") {
+                options.lights = BenchLights::Off;
+            } else {
+                return std::unexpected(std::format("--lights needs stress, sun or off, got '{}'", value));
             }
-            options.lights = value == "stress" ? BenchLights::Stress : BenchLights::Sun;
         } else if (arg == "--sun") {
             options.sun = ParseSun(value);
             if (!options.sun) {
@@ -136,6 +145,9 @@ std::expected<BenchOptions, std::string> ParseBenchOptions(std::span<const std::
     }
     if (options.modelPath && std::ranges::find(seen, std::string_view{"--count"}) == seen.end()) {
         return std::unexpected("--model needs --count, the number of copies");
+    }
+    if (options.sun && options.lights == BenchLights::Off) {
+        return std::unexpected("--sun needs --lights stress or sun");
     }
     return options;
 }

@@ -1,0 +1,61 @@
+{
+  "settings": { "repeats": 2, "warmup_s": 3, "measure_s": 5, "load_timeout_s": 120 },
+  "configs": [
+    {
+      "name": "dx12-10k-instanced", "engine": "dx12", "params": { "objects": 10000, "path": "instanced" },
+      "exe": "build/x64-release/bin/bench.exe",
+      "args": ["--model", "${DX11_ENGINE}/Data/Objects/cube_mine/Grass_Block.obj", "--count", "10000", "--instanced", "1",
+               "--grid", "dynamic", "--window", "windowed", "--camera", "path-start", "--fov", "60", "--lights", "off",
+               "--warmup", "200", "--frames", "30000", "--out", "{run_dir}"],
+      "self_exit": true
+    },
+    {
+      "name": "dx11-10k-instanced", "engine": "dx11", "params": { "objects": 10000, "path": "instanced" },
+      "exe": "${DX11_ENGINE}/cmake-build-release-visual-studio/my_engine.exe",
+      "args": ["--model", "${DX11_ENGINE}/Data/Objects/cube_mine/Grass_Block.obj", "--count", "10000", "--instanced", "1",
+               "--fov", "60"]
+    },
+    {
+      "name": "dx12-10k-non-instanced", "engine": "dx12", "params": { "objects": 10000, "path": "non-instanced" },
+      "exe": "build/x64-release/bin/bench.exe",
+      "args": ["--model", "${DX11_ENGINE}/Data/Objects/cube_mine/Grass_Block.obj", "--count", "10000", "--instanced", "0",
+               "--grid", "dynamic", "--window", "windowed", "--camera", "path-start", "--fov", "60", "--lights", "off",
+               "--warmup", "200", "--frames", "30000", "--out", "{run_dir}"],
+      "self_exit": true
+    },
+    {
+      "name": "dx11-10k-non-instanced", "engine": "dx11", "params": { "objects": 10000, "path": "non-instanced" },
+      "exe": "${DX11_ENGINE}/cmake-build-release-visual-studio/my_engine.exe",
+      "args": ["--model", "${DX11_ENGINE}/Data/Objects/cube_mine/Grass_Block.obj", "--count", "10000", "--instanced", "0",
+               "--fov", "60"]
+    },
+    {
+      "name": "dx12-50k-instanced", "engine": "dx12", "params": { "objects": 50176, "path": "instanced" },
+      "exe": "build/x64-release/bin/bench.exe",
+      "args": ["--model", "${DX11_ENGINE}/Data/Objects/cube_mine/Grass_Block.obj", "--count", "50000", "--instanced", "1",
+               "--grid", "dynamic", "--window", "windowed", "--camera", "path-start", "--fov", "60", "--lights", "off",
+               "--warmup", "200", "--frames", "16000", "--out", "{run_dir}"],
+      "self_exit": true
+    },
+    {
+      "name": "dx11-50k-instanced", "engine": "dx11", "params": { "objects": 50176, "path": "instanced" },
+      "exe": "${DX11_ENGINE}/cmake-build-release-visual-studio/my_engine.exe",
+      "args": ["--model", "${DX11_ENGINE}/Data/Objects/cube_mine/Grass_Block.obj", "--count", "50000", "--instanced", "1",
+               "--fov", "60"]
+    },
+    {
+      "name": "dx12-50k-non-instanced", "engine": "dx12", "params": { "objects": 50176, "path": "non-instanced" },
+      "exe": "build/x64-release/bin/bench.exe",
+      "args": ["--model", "${DX11_ENGINE}/Data/Objects/cube_mine/Grass_Block.obj", "--count", "50000", "--instanced", "0",
+               "--grid", "dynamic", "--window", "windowed", "--camera", "path-start", "--fov", "60", "--lights", "off",
+               "--warmup", "200", "--frames", "8000", "--out", "{run_dir}"],
+      "self_exit": true
+    },
+    {
+      "name": "dx11-50k-non-instanced", "engine": "dx11", "params": { "objects": 50176, "path": "non-instanced" },
+      "exe": "${DX11_ENGINE}/cmake-build-release-visual-studio/my_engine.exe",
+      "args": ["--model", "${DX11_ENGINE}/Data/Objects/cube_mine/Grass_Block.obj", "--count", "50000", "--instanced", "0",
+               "--fov", "60"]
+    }
+  ]
+}
