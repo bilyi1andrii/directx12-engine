@@ -1,8 +1,8 @@
 #ifndef D3D12_ENGINE_DEBUGUI_H
 #define D3D12_ENGINE_DEBUGUI_H
 
-// The debug UI: it owns ImGui and builds the Renderer and Selection windows and the gizmo every frame. It only edits
-// data the app hands it; the renderer draws the result.
+// The debug UI: it owns ImGui and builds the editor's panels and the gizmo every frame. It only edits data the app
+// hands it; the renderer draws the result.
 
 #include <cstddef>
 #include <cstdint>
@@ -12,6 +12,7 @@
 #include <DirectXMath.h>
 
 #include "core/Window.h"
+#include "renderdata/Lights.h"
 #include "renderdata/RendererSettings.h"
 
 struct ImDrawData;
@@ -23,7 +24,7 @@ namespace ui {
         double ms = 0.0;
     };
 
-    // what Renderer window shows, filled by app
+    // what the panels and bars show, filled by app
     struct FrameStats {
         double fps = 0.0;
         double cpuRecordMs = 0.0;
@@ -35,7 +36,19 @@ namespace ui {
         float cameraSpeedScale = 1.0f;
     };
 
+    struct Selection {
+        std::string_view name;
+        DirectX::XMFLOAT3 position{};
+        bool movable = false;
+        render::LocalLight *light = nullptr;
+    };
+
     enum class SelectionAction : uint8_t { None, Moved, Delete };
+
+    struct InspectorResult {
+        SelectionAction action = SelectionAction::None;
+        bool lightColorEditEnded = false;
+    };
 
     class DebugUI {
     public:
@@ -65,23 +78,45 @@ namespace ui {
         // click on gizmo handle must not pick object behind it
         [[nodiscard]] bool GizmoWantsMouse() const;
 
-        void ShowRendererWindow(const FrameStats &stats, render::RendererSettings &settings);
+        void ShowMenuBar(const FrameStats &stats, bool selectionMovable);
+        void ShowStatusBar(const FrameStats &stats);
 
-        [[nodiscard]] SelectionAction ShowSelectionWindow(std::string_view name, DirectX::XMFLOAT3 &position,
-                                                          bool movable);
+        void ShowRendererPanel(const FrameStats &stats, render::RendererSettings &settings);
 
-        void ShowEmptySelectionWindow();
+        [[nodiscard]] InspectorResult ShowInspector(Selection *selection);
+
+        void ShowEnvironmentPanel(render::LightEnvironment &environment);
 
         [[nodiscard]] ImDrawData *Render();
 
     private:
+        enum class GizmoMode : uint8_t { Translate, Rotate, Scale };
+
+        struct PanelRect {
+            float x = 0.0f;
+            float y = 0.0f;
+            float height = 0.0f;
+        };
+
+        void ShowGizmoTools(bool enabled);
+        [[nodiscard]] PanelRect LeftColumn() const;
+        [[nodiscard]] PanelRect RightColumn() const;
+        [[nodiscard]] float StatusBarHeight() const;
+
         ImGuiContext *m_context = nullptr;
         float m_dpiScale = 1.0f;
-        enum class GizmoMode : uint8_t { Translate, Rotate, Scale };
         GizmoMode m_gizmoMode = GizmoMode::Translate;
         bool m_gizmoDrawn = false;
         bool m_gizmoHovered = false;
         bool m_gizmoHoveredLastFrame = false; // camera updates before gizmo draws
+
+        bool m_showRenderer = true;
+        bool m_showInspector = true;
+        bool m_showEnvironment = true;
+        bool m_showStatusBar = true;
+        float m_menuBarHeight = 0.0f;
+        float m_leftWidth = 0.0f;
+        float m_rightWidth = 0.0f;
     };
 } // namespace ui
 

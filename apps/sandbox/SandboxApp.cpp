@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cmath>
 #include <filesystem>
+#include <optional>
 #include <string_view>
 #include <system_error>
 
@@ -21,7 +22,6 @@
 #include "render/Renderer.h"
 #include "renderdata/ShadowView.h"
 #include "ui/DebugUI.h"
-#include "ui/LightsWindow.h"
 
 namespace fs = std::filesystem;
 namespace chrono = std::chrono;
@@ -223,36 +223,41 @@ namespace sandbox {
 
     ImDrawData *SandboxApp::ShowWindows() {
         ui::DebugUI &ui = m_shell.Ui();
-        ui.ShowRendererWindow({.fps = m_frameTimer.Fps(),
-                               .cpuRecordMs = m_frameTimes.CpuRecordMs(),
-                               .gpuTotalMs = m_frameTimes.GpuTotalMs(),
-                               .gpuPasses = m_frameTimes.GpuPasses(),
-                               .objectCount = m_scene.ObjectCount() + m_grid.CubeCount(),
-                               .sceneInfo = m_sceneInfo,
-                               .cameraPosition = m_camera.position,
-                               .cameraSpeedScale = m_cameraController.SpeedScale()},
-                              m_settings);
+        const ui::FrameStats stats{.fps = m_frameTimer.Fps(),
+                                   .cpuRecordMs = m_frameTimes.CpuRecordMs(),
+                                   .gpuTotalMs = m_frameTimes.GpuTotalMs(),
+                                   .gpuPasses = m_frameTimes.GpuPasses(),
+                                   .objectCount = m_scene.ObjectCount() + m_grid.CubeCount(),
+                                   .sceneInfo = m_sceneInfo,
+                                   .cameraPosition = m_camera.position,
+                                   .cameraSpeedScale = m_cameraController.SpeedScale()};
+        std::optional<ui::Selection> selection;
         if (m_selected) {
             const scene::SceneObject &object = m_scene.Object(*m_selected);
-            DirectX::XMFLOAT3 position = m_scene.ObjectPosition(*m_selected);
-            switch (ui.ShowSelectionWindow(object.name, position, object.mobility == scene::Mobility::Movable)) {
-            case ui::SelectionAction::Moved:
-                m_scene.SetObjectPosition(*m_selected, position);
-                break;
-            case ui::SelectionAction::Delete:
-                DeleteObject(*m_selected);
-                break;
-            case ui::SelectionAction::None:
-                break;
-            }
-        } else {
-            ui.ShowEmptySelectionWindow();
+            selection = ui::Selection{.name = object.name,
+                                      .position = m_scene.ObjectPosition(*m_selected),
+                                      .movable = object.mobility == scene::Mobility::Movable,
+                                      .light = m_scene.Light(*m_selected)};
         }
-        if (ui::ShowLightsWindow(m_scene.Environment(),
-                                 m_selected ? std::string_view(m_scene.Object(*m_selected).name) : "",
-                                 m_selected ? m_scene.Light(*m_selected) : nullptr)) {
+
+        ui.ShowMenuBar(stats, selection && selection->movable);
+        ui.ShowStatusBar(stats);
+        ui.ShowRendererPanel(stats, m_settings);
+        const ui::InspectorResult inspector = ui.ShowInspector(selection ? &*selection : nullptr);
+        if (inspector.lightColorEditEnded) {
             RecolorMarker(m_scene, m_assets, *m_selected);
         }
+        switch (inspector.action) {
+        case ui::SelectionAction::Moved:
+            m_scene.SetObjectPosition(*m_selected, selection->position);
+            break;
+        case ui::SelectionAction::Delete:
+            DeleteObject(*m_selected);
+            break;
+        case ui::SelectionAction::None:
+            break;
+        }
+        ui.ShowEnvironmentPanel(m_scene.Environment());
         return ui.Render();
     }
 
