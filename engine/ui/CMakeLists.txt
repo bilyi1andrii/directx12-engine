@@ -3,8 +3,12 @@
 add_library(engine_ui STATIC
         DebugUI.cpp
         DebugUI.h
-        LightsWindow.cpp
-        LightsWindow.h)
+        EditorTheme.cpp
+        EditorTheme.h
+        LightControls.cpp
+        LightControls.h
+        Properties.cpp
+        Properties.h)
 
 engine_target_defaults(engine_ui)
 

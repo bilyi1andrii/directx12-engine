@@ -18,7 +18,7 @@ engine/render      the renderer and the ImGui backend
 engine/renderdata  plain CPU data the renderer draws from: render lists, handles, settings, mesh and texture data
 engine/scene       objects, camera, camera paths, picking
 engine/assets      model and texture loading, asset cache
-engine/ui          debug UI: panels and gizmo
+engine/ui          editor UI and gizmo
 shaders/           HLSL, compiled by DXC during the build
 apps/sandbox       interactive test application
 apps/bench         benchmark
@@ -34,30 +34,32 @@ data.
 
 - Direct3D 12 with the Agility SDK, Shader Model 6.6 bindless resources and one global root signature defined in HLSL
 - Two frames in flight, GPU memory through D3D12MA, and deferred release of everything the GPU may still be using
-- Blinn-Phong lighting: a directional light plus point and spot lights that can be selected, moved and edited
+- PBR (metallic/roughness) or Blinn-Phong lighting: a directional light plus point and spot lights that can be
+  selected, moved and edited
+- Normal maps; cut-out and transparent materials, the transparent ones sorted back to front
+- HDR rendering with tonemapping (Reinhard, ACES, Uncharted 2) and exposure
+- A skybox from six images
 - Soft shadows from the directional light (a shadow map fitted to the scene, 3×3 filtered comparisons)
 - Automatic batching by mesh and material, drawn either instanced or with one draw call per object
 - Moving objects uploaded every frame, static objects uploaded once to GPU memory
 - Models from glTF, OBJ and FBX files (Assimp), textures with generated mips (DirectXTex)
-- Fly camera, mouse selection, a move/rotate/scale gizmo and an ImGui overlay with statistics and settings
+- Fly camera, mouse selection and an editor-style UI with a gizmo; Tab hides it
 - GPU time of every frame and every render pass, from timestamp queries, shown live and written by the benchmark
-- Loading models and images by dropping them on the window
-- The sandbox's scene saved to JSON on exit and restored at the next start
+- Loading models, images and sky folders by dropping them on the window
+- The sandbox's scene, lights and sky saved to JSON on exit and restored at the next start
 - A benchmark with a scripted camera that writes per-frame CPU and GPU timings to CSV
 - Debug layer, GPU-based validation and DRED in Debug builds, plus smoke tests, unit tests and an AddressSanitizer build
 
-There is no tonemapping yet, so very bright areas clip to white.
-
 ## Showcase
 
-### Shadows
+### Editor UI
 
-Shadow map, 3×3 filtering.
+Panels for stats, settings and the selected object. Tab hides them.
 
 <table>
   <tr>
-    <td width="50%"><img src="https://github.com/user-attachments/assets/12e55d66-0893-42da-a249-fe86fc70dd8b" width="100%" alt="Shadows in the Assisi courtyard"></td>
-    <td width="50%"><img src="https://github.com/user-attachments/assets/cc38ce9e-e00e-46a0-85d9-0aa16c345ce2" width="100%" alt="Shadows on the Assisi square"></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/657f8ee4-61b3-4f07-a0bc-affafbfedd23" width="100%" alt="Sandbox with the editor panels"></td>
+    <!-- <td width="50%"><img src="" width="100%" alt="The same view with the UI hidden"></td> -->
   </tr>
 </table>
 
@@ -72,6 +74,27 @@ Blinn-Phong.
   </tr>
 </table>
 
+### PBR
+
+Metallic/roughness materials.
+
+<table>
+  <tr>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/61ad7bc0-8486-4c58-8e68-1a74f0005377" width="100%" alt="PBR spheres"></td>
+  </tr>
+</table>
+
+### Shadows
+
+Shadow map, 3×3 filtering.
+
+<table>
+  <tr>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/12e55d66-0893-42da-a249-fe86fc70dd8b" width="100%" alt="Shadows in the Assisi courtyard"></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/cc38ce9e-e00e-46a0-85d9-0aa16c345ce2" width="100%" alt="Shadows on the Assisi square"></td>
+  </tr>
+</table>
+
 ### Transparency
 
 <table>
@@ -81,12 +104,25 @@ Blinn-Phong.
   </tr>
 </table>
 
-### More scenes
+### Normal mapping
+
+Off and on.
 
 <table>
   <tr>
-    <td width="50%"><img src="https://github.com/user-attachments/assets/42887299-f36b-4848-a0cc-1ac8998290aa" width="100%" alt="Assisi alley"></td>
-    <td width="50%"><img src="https://github.com/user-attachments/assets/b8987fd0-f7f0-4f51-8d99-094e761d5827" width="100%" alt="Kyoto torii"></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/fc37c32f-3d51-4d03-81bf-56ad74672d2b" width="100%" alt="Normal maps off"></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/02f3ef2f-1db9-4005-b115-8c995e70322f" width="100%" alt="Normal maps on"></td>
+  </tr>
+</table>
+
+### Tonemapping
+
+HDR, then Reinhard, ACES or Uncharted 2.
+
+<table>
+  <tr>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/f9f8bd3a-f464-48b8-815b-8aa37179efaa" width="100%" alt="Without tonemapping"></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/5e355a67-3608-4770-8b8b-1cbb112d769c" width="100%" alt="With ACES tonemapping"></td>
   </tr>
 </table>
 
@@ -99,6 +135,8 @@ Models from Sketchfab, not included in the repository.
 | [Tanabata evening - Kyoto inspired city scene](https://sketchfab.com/3d-models/tanabata-evening-kyoto-inspired-city-scene-04dc9402b74d43ef86c4795311c0e4bb) | [Mathias Tossens](https://sketchfab.com/mathiastossens) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Assisi - City Scene Assignment](https://sketchfab.com/3d-models/assisi-city-scene-assignment-8b3dc82bc269464e8a9632b8094d538d) | [Nioma van der Steen](https://sketchfab.com/fromthestone) | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | [Duck-Duck](https://sketchfab.com/3d-models/duck-duck-98604d4f895b4fc79d880dd427bf3a01) | [td991](https://sketchfab.com/td991) | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| [Overgrown Puddled Cobblestone - PBR Seamless](https://sketchfab.com/3d-models/overgrown-puddled-cobblestone-pbr-seamless-db6833bdeff74612b1b8be4b5036fe8f) | [-Arthur-](https://sketchfab.com/.arthur) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Stone Castle Wall Material 02](https://sketchfab.com/3d-models/stone-castle-wall-material-02-480a32484a944ef4acd39d86a6277190) | [chrisg4919](https://sketchfab.com/chrisg4919) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 ## How to run
 
@@ -132,23 +170,24 @@ smoke tests toggle fullscreen.
 ### Sandbox
 
 The sandbox shows a grid of textured cubes, a few cubes you can select and move, and the models from the `assets/` folder in a row (one folder per model, for example `assets/fantasy_town/scene.gltf`). Without any models, there is a
-spinning cube in the middle. While it runs, you can drop a model or an image on the window: a model stands where
-you drop it, and an image becomes the grid's texture (dynamic grid only).
+spinning cube in the middle. Behind the grid, a wall of spheres shows the PBR materials from smooth to rough and from
+plastic to metal. While it runs, you can drop a model, an image or a folder on the window: a model stands where you
+drop it, an image becomes the grid's texture (dynamic grid only), and a folder with the six faces of a cubemap
+(`px`, `nx`, `py`, `ny`, `pz`, `nz`; PNG, JPG, TGA, DDS, …) becomes the sky.
 
 Two point lights and two spot lights shine on the scene, each shown as a small sphere in its colour. Click a sphere
-to select its light, move it with the gizmo, and turn a spot light with the gizmo's rotate mode. The Lights window in
-the bottom-right corner edits the ambient, specular and directional light, and the selected light's colour, strength,
-fade-out and cone. Lights are not saved.
+to select its light, move it with the gizmo, and turn a spot light with the gizmo's rotate mode.
 
-The Renderer window in the top-left corner shows the frame rate, the CPU time spent building and recording the frame,
-and the GPU time of the frame and of each render pass, averaged over one second.
+The panels show stats and edit the renderer, the lights and the selected object. Tab hides them.
 
-The scene is saved to `saves/sandbox.json` when the window closes and restored at the next start.
+The scene, the lights and the sky are saved to `saves/sandbox.json` when the window closes and restored at the next
+start.
 
 | Option | Effect |
 |---|---|
 | `--model PATH` | Show this model instead of everything in `assets/`; the scene is neither loaded nor saved |
 | `--texture PATH` | Use this image on the grid |
+| `--sky FOLDER` | Use the six cubemap faces in this folder as the sky |
 | `--count N` | Cubes in the grid, rounded up to a square (default: the saved scene's, else 400) |
 | `--grid static\|dynamic` | Upload the grid once, or every frame (default: the saved scene's, else `dynamic`) |
 | `--smoke-test N` | Render N frames, then exit with the test result; the scene is neither loaded nor saved |
@@ -161,6 +200,8 @@ The scene is saved to `saves/sandbox.json` when the window closes and restored a
 | Right mouse button + mouse wheel | Fly faster / slower |
 | Left mouse button | Select an object or a light's sphere; a click on empty space clears the selection |
 | W / E / R | Gizmo mode for the selected object: move / rotate / scale |
+| Backspace | Delete the selected object |
+| Tab | Hide or show the UI |
 | I | Switch between the instanced and the non-instanced draw path |
 | V | Toggle vsync |
 | F11 or Alt+Enter | Toggle borderless fullscreen |
@@ -194,8 +235,5 @@ the driver and the medians. Pressing Esc stops the run and writes nothing.
 
 ## Next Steps
 
-- HDR and tonemapping
-- PBR materials
-- Performance comparison with the DX11 engine
-- Extensions: skybox, normal mapping, deferred rendering, stylized post-processing
+- Extensions: deferred rendering, stylized post-processing
 
