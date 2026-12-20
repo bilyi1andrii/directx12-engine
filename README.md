@@ -78,7 +78,9 @@ Blinn-Phong.
 
 Metallic/roughness materials.
 
-<img src="https://github.com/user-attachments/assets/61ad7bc0-8486-4c58-8e68-1a74f0005377" width="50%" alt="PBR spheres">
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/61ad7bc0-8486-4c58-8e68-1a74f0005377" width="50%" alt="PBR spheres">
+</p>
 
 ### Shadows
 
@@ -133,7 +135,6 @@ Models from Sketchfab, not included in the repository.
 | [Duck-Duck](https://sketchfab.com/3d-models/duck-duck-98604d4f895b4fc79d880dd427bf3a01) | [td991](https://sketchfab.com/td991) | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | [Overgrown Puddled Cobblestone - PBR Seamless](https://sketchfab.com/3d-models/overgrown-puddled-cobblestone-pbr-seamless-db6833bdeff74612b1b8be4b5036fe8f) | [-Arthur-](https://sketchfab.com/.arthur) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Stone Castle Wall Material 02](https://sketchfab.com/3d-models/stone-castle-wall-material-02-480a32484a944ef4acd39d86a6277190) | [chrisg4919](https://sketchfab.com/chrisg4919) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| [Seoul City \| Gameready \| Render \| Blender \| PBR](https://sketchfab.com/3d-models/seoul-city-gameready-render-blender-pbr-437c621c016c4f15a68b106ba2c4db87) | [abhayexe](https://sketchfab.com/abhayexe) | [Sketchfab Standard](https://sketchfab.com/licenses) |
 
 ## How to run
 
