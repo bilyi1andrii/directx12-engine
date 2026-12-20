@@ -105,6 +105,7 @@ namespace bench {
         BenchRun DescribeRun(apps::AppShell &shell, const StressGrid &grid, const render::Model &model,
                              const render::LightSet &lights, uint32_t measuredFrames) {
             render::Renderer &renderer = shell.Renderer();
+            const render::TextureMemory textures = renderer.Resources().LiveTextureMemory();
             BenchRun run{.adapterName = renderer.AdapterName(),
                          .driverVersion = renderer.DriverVersion(),
                          .width = shell.Window().Width(),
@@ -113,6 +114,8 @@ namespace bench {
                          .objectCount = grid.ObjectCount(),
                          .partCount = model.parts.size(),
                          .triangleCount = grid.ObjectCount() * model.triangleCount,
+                         .textureCount = textures.count,
+                         .textureBytes = textures.bytes,
                          .lights = DescribeLights(lights)};
             for (const render::ModelPart &part : model.parts) {
                 const render::MaterialInfo &material = renderer.Resources().Material(part.material);

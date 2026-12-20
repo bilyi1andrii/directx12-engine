@@ -45,11 +45,13 @@ namespace rhi {
 
         [[nodiscard]] bool IsValid() const noexcept { return m_allocation != nullptr; }
         [[nodiscard]] uint32_t BindlessIndex() const noexcept { return m_bindlessIndex; }
+        [[nodiscard]] uint64_t Bytes() const noexcept { return m_bytes; }
         [[nodiscard]] ID3D12Resource *Native() const noexcept { return m_allocation->GetResource(); }
 
     private:
         Allocation m_allocation;
         uint32_t m_bindlessIndex = 0;
+        uint64_t m_bytes = 0; // pixels of every subresource, unpadded
     };
 } // namespace rhi
 

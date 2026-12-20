@@ -63,6 +63,7 @@ namespace rhi {
                                    source.pixels.subspan(row * source.rowPitch, rowSize));
             }
 
+            texture.m_bytes += uint64_t{rowCount} * rowSize;
             footprint.Offset += staging.offset;
             commands.CopyTextureRegion(CD3DX12_TEXTURE_COPY_LOCATION(resource, subresource),
                                        CD3DX12_TEXTURE_COPY_LOCATION(staging.resource, footprint));

@@ -68,6 +68,8 @@ namespace bench {
                 {"transparent_parts", std::format("{}", run.transparentPartCount)},
                 {"transparent_draws", std::format("{}", run.objectCount * run.transparentDrawsPerObject)},
                 {"triangles", std::format("{}", run.triangleCount)},
+                {"textures", std::format("{}", run.textureCount)},
+                {"texture_bytes", std::format("{}", run.textureBytes)},
                 {"lights", run.lights},
                 {"sun", DescribeSunField(options)},
                 {"draw_path", instanced ? "instanced" : "non-instanced"},

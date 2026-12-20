@@ -40,6 +40,8 @@ namespace bench {
         size_t transparentPartCount = 0;
         size_t transparentDrawsPerObject = 0;
         uint64_t triangleCount = 0;
+        size_t textureCount = 0;
+        uint64_t textureBytes = 0;
         std::string lights;
     };
 
