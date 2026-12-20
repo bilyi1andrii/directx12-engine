@@ -7,6 +7,7 @@ import datetime
 import json
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -62,22 +63,24 @@ def capture(tool, cfg, out):
 
 
 def export(tool, wpix):
-    events, screenshot = wpix.with_name(f"{wpix.stem}-events.csv"), wpix.with_suffix(".png")
-    pixtool(tool, "open-capture", quoted(wpix), "save-screenshot", quoted(screenshot), "save-event-list",
-            quoted(events), *(f"--counters={quoted(p)}" for p in PATTERNS))
-    return events, screenshot
+    events = wpix.with_name(f"{wpix.stem}-events.csv")
+    with tempfile.TemporaryDirectory() as folder:
+        screenshot = Path(folder) / "frame.png"
+        pixtool(tool, "open-capture", quoted(wpix), "save-screenshot", quoted(screenshot), "save-event-list",
+                quoted(events), *(f"--counters={quoted(p)}" for p in PATTERNS))
+        height, width = plt.imread(screenshot).shape[:2]
+    return events, width * height
 
 
-def passes(events, screenshot):
+def passes(events, pixels):
     rows = pd.read_csv(events, skipinitialspace=True)
-    height, width = plt.imread(screenshot).shape[:2]
     names = rows["Name"].str.removeprefix(MARKER_PREFIX)
     markers = rows[rows.index.isin(rows["Parent"])].copy()
     markers["pass"] = names[markers.index]
     markers["parent"] = [names.get(p, "") if p >= 0 else "" for p in markers["Parent"]]
     summary = markers.reindex(columns=["pass", "parent", *COUNTERS]).rename(columns=COUNTERS)
     summary["gpu_ms"] /= 1e6
-    summary["ps_per_pixel"] = summary["ps_invocations"] / (width * height)
+    summary["ps_per_pixel"] = summary["ps_invocations"] / pixels
     return summary
 
 
@@ -94,8 +97,8 @@ def main():
     tables = []
     for name in args.configs:
         print(f"capturing {name}", flush=True)
-        events, screenshot = export(tool, capture(tool, configs[name], out))
-        tables.append(passes(events, screenshot).assign(config=name))
+        events, pixels = export(tool, capture(tool, configs[name], out))
+        tables.append(passes(events, pixels).assign(config=name))
     summary = pd.concat(tables).set_index(["config", "pass"])
     summary.to_csv(out / "summary.csv", float_format="%.4f")
     with pd.option_context("display.width", 250, "display.max_columns", None):
