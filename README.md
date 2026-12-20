@@ -78,9 +78,11 @@ Blinn-Phong.
 
 Metallic/roughness materials.
 
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/61ad7bc0-8486-4c58-8e68-1a74f0005377" width="50%" alt="PBR spheres">
-</p>
+<table>
+  <tr>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/61ad7bc0-8486-4c58-8e68-1a74f0005377" width="100%" alt="PBR spheres"></td>
+  </tr>
+</table>
 
 ### Shadows
 
