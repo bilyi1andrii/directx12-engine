@@ -6,7 +6,7 @@
       "exe": "build/x64-release/bin/bench.exe",
       "args": ["--model", "${DX11_ENGINE}/Data/Objects/cube_mine/Grass_Block.obj", "--count", "10000", "--instanced", "1",
                "--grid", "dynamic", "--window", "windowed", "--camera", "path-start", "--fov", "60", "--lights", "off",
-               "--warmup", "200", "--frames", "30000", "--out", "{run_dir}"],
+               "--warmup", "200", "--frames", "100000", "--out", "{run_dir}"],
       "self_exit": true
     },
     {
@@ -20,7 +20,7 @@
       "exe": "build/x64-release/bin/bench.exe",
       "args": ["--model", "${DX11_ENGINE}/Data/Objects/cube_mine/Grass_Block.obj", "--count", "10000", "--instanced", "0",
                "--grid", "dynamic", "--window", "windowed", "--camera", "path-start", "--fov", "60", "--lights", "off",
-               "--warmup", "200", "--frames", "30000", "--out", "{run_dir}"],
+               "--warmup", "200", "--frames", "70000", "--out", "{run_dir}"],
       "self_exit": true
     },
     {
@@ -34,7 +34,7 @@
       "exe": "build/x64-release/bin/bench.exe",
       "args": ["--model", "${DX11_ENGINE}/Data/Objects/cube_mine/Grass_Block.obj", "--count", "50000", "--instanced", "1",
                "--grid", "dynamic", "--window", "windowed", "--camera", "path-start", "--fov", "60", "--lights", "off",
-               "--warmup", "200", "--frames", "16000", "--out", "{run_dir}"],
+               "--warmup", "200", "--frames", "44000", "--out", "{run_dir}"],
       "self_exit": true
     },
     {
@@ -48,7 +48,7 @@
       "exe": "build/x64-release/bin/bench.exe",
       "args": ["--model", "${DX11_ENGINE}/Data/Objects/cube_mine/Grass_Block.obj", "--count", "50000", "--instanced", "0",
                "--grid", "dynamic", "--window", "windowed", "--camera", "path-start", "--fov", "60", "--lights", "off",
-               "--warmup", "200", "--frames", "8000", "--out", "{run_dir}"],
+               "--warmup", "200", "--frames", "20000", "--out", "{run_dir}"],
       "self_exit": true
     },
     {
