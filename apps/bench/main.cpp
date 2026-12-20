@@ -51,7 +51,7 @@ namespace {
         for (render::ModelPart &part : unlit.parts) {
             render::MaterialInfo material = resources.Material(part.material);
             if (material.alphaMode != render::AlphaMode::Opaque) {
-                return std::unexpected("--lights off draws opaque models only");
+                return std::unexpected("--lights none draws opaque models only");
             }
             material.shading = render::Shading::Unlit;
             part.material = assets.Material(material);
@@ -73,7 +73,7 @@ namespace {
             return std::unexpected(model.error());
         }
         std::optional<render::Model> unlit;
-        if (options.lights == BenchLights::Off) {
+        if (options.lights == BenchLights::None) {
             std::expected<render::Model, std::string> made = MakeUnlit(**model, assets, shell.Renderer().Resources());
             if (!made) {
                 return std::unexpected(made.error());

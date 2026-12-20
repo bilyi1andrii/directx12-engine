@@ -86,7 +86,7 @@ namespace bench {
         }
 
         render::LightSet MakeLights(const StressGrid &grid, const BenchOptions &options) {
-            if (options.lights == BenchLights::Off) {
+            if (options.lights == BenchLights::None) {
                 render::LightSet none;
                 none.environment.directional.enabled = false;
                 return none;

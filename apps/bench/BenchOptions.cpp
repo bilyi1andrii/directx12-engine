@@ -121,12 +121,12 @@ std::expected<BenchOptions, std::string> ParseBenchOptions(std::span<const std::
             }
             options.fovDegrees = *fov;
         } else if (arg == "--lights") {
-            if (value == "stress") {
-                options.lights = BenchLights::Stress;
-            } else if (value == "off") {
-                options.lights = BenchLights::Off;
+            if (value == "all") {
+                options.lights = BenchLights::All;
+            } else if (value == "none") {
+                options.lights = BenchLights::None;
             } else {
-                return std::unexpected(std::format("--lights needs stress or off, got '{}'", value));
+                return std::unexpected(std::format("--lights needs all or none, got '{}'", value));
             }
         } else if (arg == "--sun") {
             options.sun = ParseSun(value);
@@ -144,8 +144,8 @@ std::expected<BenchOptions, std::string> ParseBenchOptions(std::span<const std::
     if (options.modelPath && std::ranges::find(seen, std::string_view{"--count"}) == seen.end()) {
         return std::unexpected("--model needs --count, the number of copies");
     }
-    if (options.sun && options.lights == BenchLights::Off) {
-        return std::unexpected("--sun cannot be combined with --lights off");
+    if (options.sun && options.lights == BenchLights::None) {
+        return std::unexpected("--sun cannot be combined with --lights none");
     }
     return options;
 }

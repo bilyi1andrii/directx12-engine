@@ -44,7 +44,7 @@ namespace bench {
             if (options.sun) {
                 return DescribeSun(*options.sun);
             }
-            return options.lights == BenchLights::Off ? "none" : "stress";
+            return options.lights == BenchLights::None ? "none" : "default";
         }
 
         std::string DescribeCamera(const BenchOptions &options) {

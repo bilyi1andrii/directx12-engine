@@ -8,7 +8,9 @@ A series' exe, args, cwd and texture_dds may name environment variables (${MINIE
 run's textures.txt (engines that write it themselves get --out {run_dir}).
 
 Writes results/compare/<series>/<YYYYMMDD-HHMMSS>/series.json and <config>/<run>/{presentmon.csv, memory.csv,
-presentmon.log, run.json}. run.json is written last, so a folder without it is a failed run.
+run.json}, plus what the engine writes under --out {run_dir} (moved up into <run>), and presentmon.log when PresentMon
+warned about more than missing admin rights (e.g. dropped events). run.json is written last, so a folder without it
+is a failed run.
 """
 import argparse
 import datetime
@@ -99,6 +101,26 @@ def write_dds_textures(folder, out_path):
     out_path.write_text(f"textures: {len(files)}\ntexture_bytes: {total}\n", encoding="utf-8")
 
 
+def keep_log(log):
+    raw = log.read_bytes() if log.exists() else b""
+    text = raw.decode("utf-16") if raw.startswith(b"\xff\xfe") else raw.decode("utf-8", errors="replace")
+    text = "\n".join(line.rstrip() for line in text.splitlines() if line.strip())
+    if "requires elevated privilege" in text:
+        text = text.split("--terminate_on_proc_exit.", 1)[-1]
+    if text.strip():
+        log.write_text(text.lstrip(), encoding="utf-8")
+        print(f"  warning: PresentMon: {text.strip().splitlines()[0]}", flush=True)
+    elif log.exists():
+        log.unlink()
+
+
+def flatten(run_dir):
+    for path in sorted(p for p in run_dir.rglob("*") if p.is_file() and p.parent != run_dir):
+        path.replace(run_dir / path.name)
+    for folder in sorted((p for p in run_dir.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True):
+        folder.rmdir()
+
+
 def run_once(cfg, settings, run_dir, presentmon):
     run_dir.mkdir(parents=True)
     if "texture_dds" in cfg:
@@ -112,7 +134,7 @@ def run_once(cfg, settings, run_dir, presentmon):
     app = subprocess.Popen(command, cwd=cwd)
     with open(run_dir / "presentmon.log", "w", encoding="utf-8") as log:
         pm = subprocess.Popen([presentmon, "--process_id", str(app.pid), "--output_stdout", "--v2_metrics",
-                               "--no_console_stats", "--stop_existing_session"],
+                               "--no_console_stats", "--stop_existing_session", "--set_circular_buffer_size", "65536"],
                               stdout=subprocess.PIPE, stderr=log, text=True)
     first_frame = threading.Event()
     copier = threading.Thread(target=copy_csv, args=(pm.stdout, run_dir / "presentmon.csv", first_frame))
@@ -135,7 +157,9 @@ def run_once(cfg, settings, run_dir, presentmon):
             if proc.poll() is None:
                 proc.kill()
         copier.join()
+        keep_log(run_dir / "presentmon.log")
 
+    flatten(run_dir)
     (run_dir / "run.json").write_text(json.dumps(
         {"config": cfg["name"], "engine": cfg["engine"], "command": command, "started": started,
          "exit_code": app.returncode}, indent=2))

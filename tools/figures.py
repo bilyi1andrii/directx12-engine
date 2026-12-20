@@ -11,12 +11,17 @@ import argparse
 import json
 from pathlib import Path
 
+import matplotlib
+
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import report
-from report import GRID, SERIES_COLORS, TEXT, TEXT_SECONDARY
 
 ROOT = Path(__file__).resolve().parent.parent
 COMPARE = ROOT / "results" / "compare"
+
+SERIES_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600"]
+TEXT, TEXT_SECONDARY, GRID = "#191919", "#666666", "#e5e5e5"
 
 ENGINES = {
     "dx12": ("Ours (D3D12)", SERIES_COLORS[0]),
@@ -43,8 +48,8 @@ def newest_shots(series):
 
 
 def summary_of(series_dir):
-    series, runs, frames = report.load(series_dir)
-    order = [c["name"] for c in series["configs"] if c["name"] in frames]
+    series, runs = report.load(series_dir)
+    order = [c["name"] for c in series["configs"] if c["name"] in set(runs["config"])]
     return series, report.summarise(runs, order)
 
 
