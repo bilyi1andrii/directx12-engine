@@ -52,14 +52,14 @@ data.
 
 ## Showcase
 
-### Shadows
+### Editor UI
 
-Shadow map, 3×3 filtering.
+Panels for stats, settings and the selected object. Tab hides them.
 
 <table>
   <tr>
-    <td width="50%"><img src="https://github.com/user-attachments/assets/12e55d66-0893-42da-a249-fe86fc70dd8b" width="100%" alt="Shadows in the Assisi courtyard"></td>
-    <td width="50%"><img src="https://github.com/user-attachments/assets/cc38ce9e-e00e-46a0-85d9-0aa16c345ce2" width="100%" alt="Shadows on the Assisi square"></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/657f8ee4-61b3-4f07-a0bc-affafbfedd23" width="100%" alt="Sandbox with the editor panels"></td>
+    <!-- <td width="50%"><img src="" width="100%" alt="The same view with the UI hidden"></td> -->
   </tr>
 </table>
 
@@ -74,6 +74,23 @@ Blinn-Phong.
   </tr>
 </table>
 
+### PBR
+
+Metallic/roughness materials.
+
+<img src="https://github.com/user-attachments/assets/61ad7bc0-8486-4c58-8e68-1a74f0005377" width="50%" alt="PBR spheres">
+
+### Shadows
+
+Shadow map, 3×3 filtering.
+
+<table>
+  <tr>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/12e55d66-0893-42da-a249-fe86fc70dd8b" width="100%" alt="Shadows in the Assisi courtyard"></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/cc38ce9e-e00e-46a0-85d9-0aa16c345ce2" width="100%" alt="Shadows on the Assisi square"></td>
+  </tr>
+</table>
+
 ### Transparency
 
 <table>
@@ -83,14 +100,14 @@ Blinn-Phong.
   </tr>
 </table>
 
-### PBR
+### Normal mapping
 
-Metallic/roughness materials.
+Off and on.
 
 <table>
   <tr>
-    <td width="50%"><img src="https://github.com/user-attachments/assets/60a13ed8-c633-4d61-bb7f-3bdd3ab62b37" width="100%" alt="PBR spheres"></td>
-    <td width="50%"><img src="https://github.com/user-attachments/assets/89e9ebce-fc0e-4a9c-aff0-fc8349e0b7cd" width="100%" alt="PBR materials in a scene"></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/fc37c32f-3d51-4d03-81bf-56ad74672d2b" width="100%" alt="Normal maps off"></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/02f3ef2f-1db9-4005-b115-8c995e70322f" width="100%" alt="Normal maps on"></td>
   </tr>
 </table>
 
@@ -100,30 +117,8 @@ HDR, then Reinhard, ACES or Uncharted 2.
 
 <table>
   <tr>
-    <td width="50%"><img src="https://github.com/user-attachments/assets/e5bd077a-5963-4769-8295-9579da642651" width="100%" alt="Without tonemapping"></td>
-    <td width="50%"><img src="https://github.com/user-attachments/assets/50d7e764-b40f-4530-aed7-a9b738d9f4b9" width="100%" alt="With ACES tonemapping"></td>
-  </tr>
-</table>
-
-### Normal mapping
-
-Off and on.
-
-<table>
-  <tr>
-    <td width="50%"><img src="https://github.com/user-attachments/assets/a944f1f8-31ed-41da-bf6a-7e9e7459e1ec" width="100%" alt="Normal maps off"></td>
-    <td width="50%"><img src="https://github.com/user-attachments/assets/4bcff2d9-0a5f-44a6-b61e-5f0c5689fc44" width="100%" alt="Normal maps on"></td>
-  </tr>
-</table>
-
-### Editor UI
-
-Panels for stats, settings and the selected object. Tab hides them.
-
-<table>
-  <tr>
-    <td width="50%"><img src="https://github.com/user-attachments/assets/b9266d7b-86fd-46b1-804d-3e0f6d48f079" width="100%" alt="Sandbox with the editor panels"></td>
-    <!-- <td width="50%"><img src="" width="100%" alt="The same view with the UI hidden"></td> -->
+    <td width="50%"><img src="https://github.com/user-attachments/assets/f9f8bd3a-f464-48b8-815b-8aa37179efaa" width="100%" alt="Without tonemapping"></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/5e355a67-3608-4770-8b8b-1cbb112d769c" width="100%" alt="With ACES tonemapping"></td>
   </tr>
 </table>
 
