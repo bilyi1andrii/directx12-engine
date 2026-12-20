@@ -123,12 +123,10 @@ std::expected<BenchOptions, std::string> ParseBenchOptions(std::span<const std::
         } else if (arg == "--lights") {
             if (value == "stress") {
                 options.lights = BenchLights::Stress;
-            } else if (value == "sun") {
-                options.lights = BenchLights::Sun;
             } else if (value == "off") {
                 options.lights = BenchLights::Off;
             } else {
-                return std::unexpected(std::format("--lights needs stress, sun or off, got '{}'", value));
+                return std::unexpected(std::format("--lights needs stress or off, got '{}'", value));
             }
         } else if (arg == "--sun") {
             options.sun = ParseSun(value);
@@ -147,7 +145,7 @@ std::expected<BenchOptions, std::string> ParseBenchOptions(std::span<const std::
         return std::unexpected("--model needs --count, the number of copies");
     }
     if (options.sun && options.lights == BenchLights::Off) {
-        return std::unexpected("--sun needs --lights stress or sun");
+        return std::unexpected("--sun cannot be combined with --lights off");
     }
     return options;
 }

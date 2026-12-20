@@ -1,5 +1,6 @@
 """Summarises a series written by tools/run.py. Per run: the frames between warmup_s and warmup_s + measure_s after
-the first frame, and the texture bytes from the run's textures.txt or our bench's run.txt (none: "-"); per config:
+the first frame, the median of the memory samples (one a second from the first frame) in the same window, and the
+texture bytes from the run's textures.txt or our bench's run.txt (none: "-"); per config:
 the median over its runs of each run's figures. Writes summary.csv, summary.md,
 frame_times.png and cpu_gpu_busy.png into the series folder; scaling.png (against object count) replaces both
 when every config has params (objects, path).
@@ -29,9 +30,12 @@ def measured_frames(run_dir, warmup_s, measure_s):
     return frames[(t >= warmup_s) & (t < warmup_s + measure_s)]
 
 
-def peak_memory(run_dir):
+def window_memory(run_dir, warmup_s, measure_s):
     memory = pd.read_csv(run_dir / "memory.csv").apply(pd.to_numeric, errors="coerce")
-    total = lambda name: memory.filter(like=name).sum(axis=1, min_count=1).max() / MB
+    window = memory.iloc[int(warmup_s):int(warmup_s + measure_s)]
+    if window.empty:
+        window = memory
+    total = lambda name: window.filter(like=name).sum(axis=1, min_count=1).median() / MB
     return {"vram_mb": total("Dedicated Usage"), "shared_mb": total("Shared Usage"),
             "ram_mb": total("Working Set - Private")}
 
@@ -64,7 +68,7 @@ def load(series_dir):
             run_dir = run_dir.parent
             f = measured_frames(run_dir, warmup_s, measure_s)
             frames.setdefault(cfg["name"], []).append(f["FrameTime"])
-            runs.append({"config": cfg["name"], "run": run_dir.name, **run_figures(f), **peak_memory(run_dir),
+            runs.append({"config": cfg["name"], "run": run_dir.name, **run_figures(f), **window_memory(run_dir, warmup_s, measure_s),
                          "textures_mb": textures_mb(run_dir)})
     return series, pd.DataFrame(runs), {k: pd.concat(v) for k, v in frames.items()}
 

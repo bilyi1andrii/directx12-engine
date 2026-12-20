@@ -92,11 +92,9 @@ namespace bench {
                 return none;
             }
             render::LightSet lights = grid.Lights();
-            if (options.lights == BenchLights::Sun) {
+            if (options.sun) {
                 lights.points.clear();
                 lights.spots.clear();
-            }
-            if (options.sun) {
                 lights.environment.directional = PlaceSun(*options.sun, grid);
             }
             return lights;
