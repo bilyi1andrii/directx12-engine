@@ -4,7 +4,7 @@ texture bytes from the run's textures.txt or our bench's run.txt (none: "-"); pe
 the median over its runs of each run's figures. Writes runs.csv and summary.csv into the series folder and prints
 the summary as a Markdown table. tools/figures.py draws the figures.
 
-usage: python tools/report.py results/compare/<series>/<timestamp>
+usage: python tools/report.py results/<series>/<timestamp>
 """
 import argparse
 import json

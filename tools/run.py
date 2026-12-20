@@ -7,7 +7,7 @@ A series' exe, args, cwd and texture_dds may name environment variables (${MINIE
 ({run_dir}). texture_dds names the folder of DDS files an engine loads its textures from; their pixel bytes go to the
 run's textures.txt (engines that write it themselves get --out {run_dir}).
 
-Writes results/compare/<series>/<YYYYMMDD-HHMMSS>/series.json and <config>/<run>/{presentmon.csv, memory.csv,
+Writes results/<series>/<YYYYMMDD-HHMMSS>/series.json and <config>/<run>/{presentmon.csv, memory.csv,
 run.json}, plus what the engine writes under --out {run_dir} (moved up into <run>), and presentmon.log when PresentMon
 warned about more than missing admin rights (e.g. dropped events). run.json is written last, so a folder without it
 is a failed run.
@@ -175,7 +175,7 @@ def main():
     series = json.loads(args.series.read_text())
     settings = series["settings"]
     repeats = args.repeats or settings["repeats"]
-    out = new_folder(ROOT / "results" / "compare" / args.series.stem / datetime.datetime.now().strftime("%Y%m%d-%H%M%S"))
+    out = new_folder(ROOT / "results" / args.series.stem / datetime.datetime.now().strftime("%Y%m%d-%H%M%S"))
     (out / "series.json").write_text(json.dumps({"name": args.series.stem, **series, "repeats": repeats, **nvidia_smi()}, indent=2))
 
     configs = series["configs"]
