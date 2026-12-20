@@ -26,6 +26,7 @@ namespace ui {
         constexpr float kMaxPanelWidthShare = 0.45f;
         constexpr float kInspectorHeightShare = 0.5f;
         constexpr float kSelectionNameScale = 1.15f;
+        constexpr float kMinPopupButtonWidth = 5.0f;
 
         constexpr ImGuiWindowFlags kPanelFlags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
                                                  ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoSavedSettings;
@@ -409,12 +410,16 @@ namespace ui {
                     }
                     if (ImGui::BeginPopupModal("Delete?", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
                         ImGui::Text("Delete %.*s?", static_cast<int>(selection->name.size()), selection->name.data());
-                        if (ImGui::Button("Delete") || ImGui::IsKeyPressed(ImGuiKey_Enter, false)) {
+                        ImGui::Spacing();
+                        const float halfWidth =
+                            (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
+                        const ImVec2 buttonSize(std::max(halfWidth, ImGui::GetFontSize() * kMinPopupButtonWidth), 0.0f);
+                        if (ImGui::Button("Delete", buttonSize) || ImGui::IsKeyPressed(ImGuiKey_Enter, false)) {
                             result.action = SelectionAction::Delete;
                             ImGui::CloseCurrentPopup();
                         }
                         ImGui::SameLine();
-                        if (ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+                        if (ImGui::Button("Cancel", buttonSize) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
                             ImGui::CloseCurrentPopup();
                         }
                         ImGui::EndPopup();
