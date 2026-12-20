@@ -15,13 +15,14 @@
       "engine": "dx11",
       "exe": "${DX11_ENGINE}/cmake-build-release-visual-studio/my_engine.exe",
       "args": ["--model", "${MINIENGINE}/ModelViewer/Sponza/PBR/sponza2.gltf", "--camera", "7.987,6.515,-0.387,-3,0,0",
-               "--fov", "45", "--sun", "0.335834,0.92388,-0.183467,12.566"]
+               "--fov", "45", "--sun", "0.335834,0.92388,-0.183467,12.566", "--out", "{run_dir}"]
     },
     {
       "name": "miniengine-matched",
       "engine": "miniengine",
       "exe": "${MINIENGINE}/Build/x64/Release/Output/ModelViewer/ModelViewer.exe",
       "cwd": "${MINIENGINE}/ModelViewer",
+      "texture_dds": "${MINIENGINE}/ModelViewer/Sponza/PBR",
       "args": ["-vendor", "nvidia", "-matched", "1", "-camera", "7.987,6.515,-0.387,-3,0,0"]
     },
     {
@@ -29,6 +30,7 @@
       "engine": "miniengine",
       "exe": "${MINIENGINE}/Build/x64/Release/Output/ModelViewer/ModelViewer.exe",
       "cwd": "${MINIENGINE}/ModelViewer",
+      "texture_dds": "${MINIENGINE}/ModelViewer/Sponza/PBR",
       "args": ["-vendor", "nvidia", "-camera", "7.987,6.515,-0.387,-3,0,0"]
     }
   ]

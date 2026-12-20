@@ -1,5 +1,6 @@
 """Summarises a series written by tools/run.py. Per run: the frames between warmup_s and warmup_s + measure_s after
-the first frame; per config: the median over its runs of each run's figures. Writes summary.csv, summary.md,
+the first frame, and the texture bytes from the run's textures.txt or our bench's run.txt (none: "-"); per config:
+the median over its runs of each run's figures. Writes summary.csv, summary.md,
 frame_times.png and cpu_gpu_busy.png into the series folder; scaling.png (against object count) replaces both
 when every config has params (objects, path).
 
@@ -35,6 +36,16 @@ def peak_memory(run_dir):
             "ram_mb": total("Working Set - Private")}
 
 
+def textures_mb(run_dir):
+    for path in [run_dir / "textures.txt", *sorted(run_dir.rglob("run.txt"))]:
+        if path.exists():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                key, _, value = line.partition(": ")
+                if key == "texture_bytes":
+                    return int(value) / MB
+    return float("nan")
+
+
 def run_figures(frames):
     ft = frames["FrameTime"]
     return {"frame_ms": ft.median(), "frame_mean_ms": ft.mean(), "p95_ms": ft.quantile(0.95), "p99_ms": ft.quantile(0.99),
@@ -53,7 +64,8 @@ def load(series_dir):
             run_dir = run_dir.parent
             f = measured_frames(run_dir, warmup_s, measure_s)
             frames.setdefault(cfg["name"], []).append(f["FrameTime"])
-            runs.append({"config": cfg["name"], "run": run_dir.name, **run_figures(f), **peak_memory(run_dir)})
+            runs.append({"config": cfg["name"], "run": run_dir.name, **run_figures(f), **peak_memory(run_dir),
+                         "textures_mb": textures_mb(run_dir)})
     return series, pd.DataFrame(runs), {k: pd.concat(v) for k, v in frames.items()}
 
 
@@ -71,7 +83,7 @@ def summarise(runs, order):
 def markdown(summary, series):
     header = ("| config | runs | frame ms (range) | frame ms (mean) | p95 ms | p99 ms | FPS | CPU busy ms "
               "| GPU busy ms (mean) | GPU busy ms (median) | GPU util "
-              "| display latency ms | VRAM MB | shared MB | RAM MB | present mode |")
+              "| display latency ms | VRAM MB | shared MB | RAM MB | textures MB | present mode |")
     lines = [f"# {series['name']}", "", f"{series.get('gpu', '')} {series.get('driver', '')}; "
              f"{series['repeats']} repeats; warm-up {series['settings']['warmup_s']} s, "
              f"measured {series['settings']['measure_s']} s; medians over runs", "", header,
@@ -81,7 +93,8 @@ def markdown(summary, series):
                      f"| {r.frame_mean_ms:.3f} | {r.p95_ms:.3f} | {r.p99_ms:.3f} | {r.fps:.0f} | {r.cpu_busy_ms:.3f} "
                      f"| {r.gpu_busy_ms:.3f} | {r.gpu_busy_median_ms:.3f} "
                      f"| {r.gpu_util:.0%} | {r.latency_ms:.2f} | {r.vram_mb:.0f} | {r.shared_mb:.0f} "
-                     f"| {r.ram_mb:.0f} | {r.present_mode} |")
+                     f"| {r.ram_mb:.0f} | {'-' if pd.isna(r.textures_mb) else f'{r.textures_mb:.1f}'} "
+                     f"| {r.present_mode} |")
     return "\n".join(lines) + "\n"
 
 

@@ -3,7 +3,9 @@ under PresentMon (frame times) and typeperf (process memory).
 
 usage: python tools/run.py tools/series/<name>.json [--repeats N] [--presentmon PATH]
 
-A series' exe, args and cwd may name environment variables (${MINIENGINE}) and the run's folder ({run_dir}).
+A series' exe, args, cwd and texture_dds may name environment variables (${MINIENGINE}) and the run's folder
+({run_dir}). texture_dds names the folder of DDS files an engine loads its textures from; their pixel bytes go to the
+run's textures.txt (engines that write it themselves get --out {run_dir}).
 
 Writes results/compare/<series>/<YYYYMMDD-HHMMSS>/series.json and <config>/<run>/{presentmon.csv, memory.csv,
 presentmon.log, run.json}. run.json is written last, so a folder without it is a failed run.
@@ -83,8 +85,24 @@ def expand(text, run_dir):
     return expanded.replace("{run_dir}", str(run_dir))
 
 
+def write_dds_textures(folder, out_path):
+    files = sorted(folder.glob("*.dds"))
+    if not files:
+        raise RuntimeError(f"no DDS files in '{folder}'")
+    total = 0
+    for path in files:
+        with open(path, "rb") as dds:
+            header = dds.read(148)
+        if header[:4] != b"DDS ":
+            raise RuntimeError(f"not a DDS file: '{path}'")
+        total += path.stat().st_size - (148 if header[84:88] == b"DX10" else 128)
+    out_path.write_text(f"textures: {len(files)}\ntexture_bytes: {total}\n", encoding="utf-8")
+
+
 def run_once(cfg, settings, run_dir, presentmon):
     run_dir.mkdir(parents=True)
+    if "texture_dds" in cfg:
+        write_dds_textures(ROOT / expand(cfg["texture_dds"], run_dir), run_dir / "textures.txt")
     exe = ROOT / expand(cfg["exe"], run_dir)
     command = [str(exe), *(expand(a, run_dir) for a in cfg.get("args", []))]
     cwd = ROOT / expand(cfg["cwd"], run_dir) if "cwd" in cfg else exe.parent
