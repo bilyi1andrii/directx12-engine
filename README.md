@@ -235,6 +235,5 @@ the driver and the medians. Pressing Esc stops the run and writes nothing.
 
 ## Next Steps
 
-- Performance comparison with the DX11 engine
 - Extensions: deferred rendering, stylized post-processing
 
