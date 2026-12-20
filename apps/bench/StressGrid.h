@@ -37,6 +37,7 @@ namespace bench {
 
         [[nodiscard]] size_t ObjectCount() const noexcept { return size_t{m_side} * m_side; }
         [[nodiscard]] float Extent() const noexcept;
+        [[nodiscard]] const DirectX::XMFLOAT4X4 &Base() const noexcept { return m_base; }
 
         [[nodiscard]] std::array<scene::CameraKeyframe, 5> CameraPath() const noexcept;
 

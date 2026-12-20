@@ -4,6 +4,7 @@
 #include <array>
 #include <format>
 #include <optional>
+#include <ranges>
 #include <vector>
 
 #include "common/OptionValues.h"
@@ -11,11 +12,41 @@
 
 namespace fs = std::filesystem;
 
+using apps::ParseFloat;
 using apps::ParseUint32;
 
 namespace {
-    constexpr std::array<std::string_view, 7> kOptionNames{"--model",  "--grid",   "--count", "--instanced",
-                                                           "--frames", "--warmup", "--out"};
+    constexpr std::array<std::string_view, 12> kOptionNames{"--model",  "--grid",   "--count",  "--instanced",
+                                                            "--frames", "--warmup", "--out",    "--window",
+                                                            "--camera", "--fov",    "--lights", "--sun"};
+
+    std::vector<float> ParseFloats(std::string_view text) {
+        std::vector<float> values;
+        for (const auto part : std::views::split(text, ',')) {
+            const std::optional<float> value = ParseFloat(std::string_view(part.begin(), part.end()));
+            if (!value) {
+                return {};
+            }
+            values.push_back(*value);
+        }
+        return values;
+    }
+
+    std::optional<scene::CameraPose> ParsePose(std::string_view text) {
+        const std::vector<float> v = ParseFloats(text);
+        if (v.size() != 6) {
+            return std::nullopt;
+        }
+        return scene::CameraPose{.position = {v[0], v[1], v[2]}, .target = {v[3], v[4], v[5]}};
+    }
+
+    std::optional<BenchSun> ParseSun(std::string_view text) {
+        const std::vector<float> v = ParseFloats(text);
+        if (v.size() != 4 || v[3] <= 0.0f || (v[0] == 0.0f && v[1] == 0.0f && v[2] == 0.0f)) {
+            return std::nullopt;
+        }
+        return BenchSun{.towardSun = {v[0], v[1], v[2]}, .strength = v[3]};
+    }
 } // namespace
 
 std::expected<BenchOptions, std::string> ParseBenchOptions(std::span<const std::string> args) {
@@ -69,6 +100,40 @@ std::expected<BenchOptions, std::string> ParseBenchOptions(std::span<const std::
                 return std::unexpected(std::format("--warmup needs a frame count >= 0, got '{}'", value));
             }
             options.warmupFrames = *frames;
+        } else if (arg == "--window") {
+            if (value != "borderless" && value != "windowed") {
+                return std::unexpected(std::format("--window needs borderless or windowed, got '{}'", value));
+            }
+            options.window = value == "borderless" ? BenchWindow::Borderless : BenchWindow::Windowed;
+        } else if (arg == "--camera") {
+            if (value == "path-start") {
+                options.cameraAtPathStart = true;
+                continue;
+            }
+            options.camera = ParsePose(value);
+            if (!options.camera) {
+                return std::unexpected(std::format("--camera needs six numbers EX,EY,EZ,TX,TY,TZ, got '{}'", value));
+            }
+        } else if (arg == "--fov") {
+            const std::optional<float> fov = ParseFloat(value);
+            if (!fov || *fov <= 0.0f || *fov >= 180.0f) {
+                return std::unexpected(std::format("--fov needs degrees between 0 and 180, got '{}'", value));
+            }
+            options.fovDegrees = *fov;
+        } else if (arg == "--lights") {
+            if (value == "all") {
+                options.lights = BenchLights::All;
+            } else if (value == "none") {
+                options.lights = BenchLights::None;
+            } else {
+                return std::unexpected(std::format("--lights needs all or none, got '{}'", value));
+            }
+        } else if (arg == "--sun") {
+            options.sun = ParseSun(value);
+            if (!options.sun) {
+                return std::unexpected(
+                    std::format("--sun needs a direction DX,DY,DZ (not zero) and a strength > 0, got '{}'", value));
+            }
         } else {
             if (value.empty()) {
                 return std::unexpected("--out needs a folder");
@@ -78,6 +143,9 @@ std::expected<BenchOptions, std::string> ParseBenchOptions(std::span<const std::
     }
     if (options.modelPath && std::ranges::find(seen, std::string_view{"--count"}) == seen.end()) {
         return std::unexpected("--model needs --count, the number of copies");
+    }
+    if (options.sun && options.lights == BenchLights::None) {
+        return std::unexpected("--sun cannot be combined with --lights none");
     }
     return options;
 }

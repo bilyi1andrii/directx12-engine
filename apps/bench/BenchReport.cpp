@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -13,6 +14,7 @@
 #include "core/Log.h"
 #include "core/Utf8.h"
 #include "renderdata/RendererSettings.h"
+#include "scene/CameraPath.h"
 
 namespace fs = std::filesystem;
 namespace chrono = std::chrono;
@@ -28,6 +30,30 @@ namespace bench {
         constexpr std::string_view kBuildConfig = ENGINE_BUILD_CONFIG;
 #endif
 
+        std::string DescribePose(const scene::CameraPose &pose) {
+            return std::format("eye {} {} {}, target {} {} {}", pose.position.x, pose.position.y, pose.position.z,
+                               pose.target.x, pose.target.y, pose.target.z);
+        }
+
+        std::string DescribeSun(const BenchSun &sun) {
+            return std::format("toward {} {} {}, strength {}", sun.towardSun.x, sun.towardSun.y, sun.towardSun.z,
+                               sun.strength);
+        }
+
+        std::string DescribeSunField(const BenchOptions &options) {
+            if (options.sun) {
+                return DescribeSun(*options.sun);
+            }
+            return options.lights == BenchLights::None ? "none" : "default";
+        }
+
+        std::string DescribeCamera(const BenchOptions &options) {
+            if (options.cameraAtPathStart) {
+                return "path start";
+            }
+            return options.camera ? DescribePose(*options.camera) : "path";
+        }
+
         std::vector<RunField> RunInfo(const BenchOptions &options, const BenchRun &run, std::string_view started,
                                       double medianFrameMs, double medianRecordMs, double medianGpuMs) {
             const bool instanced = options.drawPath == render::DrawPath::Instanced;
@@ -42,10 +68,15 @@ namespace bench {
                 {"transparent_parts", std::format("{}", run.transparentPartCount)},
                 {"transparent_draws", std::format("{}", run.objectCount * run.transparentDrawsPerObject)},
                 {"triangles", std::format("{}", run.triangleCount)},
+                {"textures", std::format("{}", run.textureCount)},
+                {"texture_bytes", std::format("{}", run.textureBytes)},
                 {"lights", run.lights},
+                {"sun", DescribeSunField(options)},
                 {"draw_path", instanced ? "instanced" : "non-instanced"},
                 {"resolution", std::format("{}x{}", run.width, run.height)},
-                {"window", "borderless fullscreen"},
+                {"window", options.window == BenchWindow::Borderless ? "borderless fullscreen" : "windowed"},
+                {"camera", DescribeCamera(options)},
+                {"fov", std::format("{}", options.fovDegrees)},
                 {"vsync", "off"},
                 {"tearing", run.tearingSupported ? "supported" : "not supported"},
                 {"warmup_frames", std::format("{}", options.warmupFrames)},

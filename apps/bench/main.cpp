@@ -19,7 +19,10 @@
 #include "core/Utf8.h"
 #include "rhi/AgilitySdk.h"
 #include "rhi/ValidationStats.h"
+#include "render/GpuResources.h"
 #include "render/Renderer.h"
+#include "renderdata/Material.h"
+#include "renderdata/MaterialDesc.h"
 #include "renderdata/Model.h"
 
 namespace chrono = std::chrono;
@@ -42,9 +45,24 @@ namespace {
         return *model;
     }
 
+    std::expected<render::Model, std::string> MakeUnlit(const render::Model &model, assets::AssetCache &assets,
+                                                        const render::GpuResources &resources) {
+        render::Model unlit = model;
+        for (render::ModelPart &part : unlit.parts) {
+            render::MaterialInfo material = resources.Material(part.material);
+            if (material.alphaMode != render::AlphaMode::Opaque) {
+                return std::unexpected("--lights none draws opaque models only");
+            }
+            material.shading = render::Shading::Unlit;
+            part.material = assets.Material(material);
+        }
+        return unlit;
+    }
+
     std::expected<bench::BenchRun, std::string> RunBench(const BenchOptions &options,
                                                          rhi::ValidationStats &validation) {
-        apps::AppShell shell({.title = L"D3D12 Engine - bench", .fullscreen = true}, validation);
+        apps::AppShell shell(
+            {.title = L"D3D12 Engine - bench", .fullscreen = options.window == BenchWindow::Borderless}, validation);
         if (!shell.Renderer().TearingSupported()) {
             LogWarning("Tearing not supported: Present without vsync may still wait for the display");
         }
@@ -54,8 +72,16 @@ namespace {
         if (!model) {
             return std::unexpected(model.error());
         }
+        std::optional<render::Model> unlit;
+        if (options.lights == BenchLights::None) {
+            std::expected<render::Model, std::string> made = MakeUnlit(**model, assets, shell.Renderer().Resources());
+            if (!made) {
+                return std::unexpected(made.error());
+            }
+            unlit = std::move(*made);
+        }
 
-        bench::BenchApp app(shell, options, **model);
+        bench::BenchApp app(shell, options, unlit ? *unlit : **model);
         return app.Run();
     }
 } // namespace

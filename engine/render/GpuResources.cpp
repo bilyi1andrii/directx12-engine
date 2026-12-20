@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <format>
 #include <optional>
+#include <ranges>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -136,6 +137,14 @@ namespace render {
 
     void GpuResources::ReleaseTexture(TextureHandle texture) {
         m_releasedTextures.push_back(std::move(m_textures.extract(texture.index).mapped()));
+    }
+
+    TextureMemory GpuResources::LiveTextureMemory() const noexcept {
+        TextureMemory memory{.count = m_textures.size()};
+        for (const rhi::Texture &texture : m_textures | std::views::values) {
+            memory.bytes += texture.Bytes();
+        }
+        return memory;
     }
 
     MaterialHandle GpuResources::CreateMaterial(const MaterialInfo &material) {

@@ -1,13 +1,14 @@
 #ifndef D3D12_ENGINE_BENCHAPP_H
 #define D3D12_ENGINE_BENCHAPP_H
 
-// The benchmark run: flies a scripted camera over a grid of copies of one model and times every frame, on the CPU
-// and on the GPU. Warm-up frames are rendered first and not measured.
+// The benchmark run: flies a scripted camera over a grid of copies of one model, or holds a fixed one, and times
+// every frame, on the CPU and on the GPU. Warm-up frames are rendered first and not measured.
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -39,6 +40,8 @@ namespace bench {
         size_t transparentPartCount = 0;
         size_t transparentDrawsPerObject = 0;
         uint64_t triangleCount = 0;
+        size_t textureCount = 0;
+        uint64_t textureBytes = 0;
         std::string lights;
     };
 
@@ -67,6 +70,7 @@ namespace bench {
         const BenchOptions &m_options;
         StressGrid m_grid;
         std::array<scene::CameraKeyframe, 5> m_path;
+        std::optional<scene::CameraPose> m_fixedPose;
         scene::Camera m_camera;
         render::RendererSettings m_settings;
         render::LightSet m_lights;

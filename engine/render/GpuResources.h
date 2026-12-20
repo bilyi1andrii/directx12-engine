@@ -73,6 +73,11 @@ namespace render {
         std::vector<StaticTransparentObject> transparent; // Blend objects, sorted each frame by view depth
     };
 
+    struct TextureMemory {
+        size_t count = 0;
+        uint64_t bytes = 0;
+    };
+
     class GpuResources final : public GpuUploader {
         // only Renderer creates defaults and destroys all
         friend class Renderer;
@@ -110,6 +115,8 @@ namespace render {
         [[nodiscard]] const GpuStaticList &StaticList(StaticListHandle handle) const {
             return m_staticLists[handle.index];
         }
+
+        [[nodiscard]] TextureMemory LiveTextureMemory() const noexcept;
 
     private:
         void CreateDefaults();
