@@ -83,15 +83,14 @@ Blinn-Phong.
   </tr>
 </table>
 
-<!--
 ### PBR
 
 Metallic/roughness materials.
 
 <table>
   <tr>
-    <td width="50%"><img src="" width="100%" alt="PBR spheres"></td>
-    <td width="50%"><img src="" width="100%" alt="PBR materials in a scene"></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/60a13ed8-c633-4d61-bb7f-3bdd3ab62b37" width="100%" alt="PBR spheres"></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/89e9ebce-fc0e-4a9c-aff0-fc8349e0b7cd" width="100%" alt="PBR materials in a scene"></td>
   </tr>
 </table>
 
@@ -101,8 +100,8 @@ HDR, then Reinhard, ACES or Uncharted 2.
 
 <table>
   <tr>
-    <td width="50%"><img src="" width="100%" alt="Without tonemapping"></td>
-    <td width="50%"><img src="" width="100%" alt="With ACES tonemapping"></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/e5bd077a-5963-4769-8295-9579da642651" width="100%" alt="Without tonemapping"></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/50d7e764-b40f-4530-aed7-a9b738d9f4b9" width="100%" alt="With ACES tonemapping"></td>
   </tr>
 </table>
 
@@ -112,11 +111,10 @@ Off and on.
 
 <table>
   <tr>
-    <td width="50%"><img src="" width="100%" alt="Normal maps off"></td>
-    <td width="50%"><img src="" width="100%" alt="Normal maps on"></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/a944f1f8-31ed-41da-bf6a-7e9e7459e1ec" width="100%" alt="Normal maps off"></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/4bcff2d9-0a5f-44a6-b61e-5f0c5689fc44" width="100%" alt="Normal maps on"></td>
   </tr>
 </table>
--->
 
 ### Editor UI
 
@@ -124,7 +122,7 @@ Panels for stats, settings and the selected object. Tab hides them.
 
 <table>
   <tr>
-    <td width="50%"><img src="https://github.com/user-attachments/assets/546af2f7-e6a5-4b7c-aeb5-74389afd7dc6" width="100%" alt="Sandbox with the editor panels"></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/b9266d7b-86fd-46b1-804d-3e0f6d48f079" width="100%" alt="Sandbox with the editor panels"></td>
     <!-- <td width="50%"><img src="" width="100%" alt="The same view with the UI hidden"></td> -->
   </tr>
 </table>
@@ -138,6 +136,9 @@ Models from Sketchfab, not included in the repository.
 | [Tanabata evening - Kyoto inspired city scene](https://sketchfab.com/3d-models/tanabata-evening-kyoto-inspired-city-scene-04dc9402b74d43ef86c4795311c0e4bb) | [Mathias Tossens](https://sketchfab.com/mathiastossens) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Assisi - City Scene Assignment](https://sketchfab.com/3d-models/assisi-city-scene-assignment-8b3dc82bc269464e8a9632b8094d538d) | [Nioma van der Steen](https://sketchfab.com/fromthestone) | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | [Duck-Duck](https://sketchfab.com/3d-models/duck-duck-98604d4f895b4fc79d880dd427bf3a01) | [td991](https://sketchfab.com/td991) | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| [Overgrown Puddled Cobblestone - PBR Seamless](https://sketchfab.com/3d-models/overgrown-puddled-cobblestone-pbr-seamless-db6833bdeff74612b1b8be4b5036fe8f) | [-Arthur-](https://sketchfab.com/.arthur) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Stone Castle Wall Material 02](https://sketchfab.com/3d-models/stone-castle-wall-material-02-480a32484a944ef4acd39d86a6277190) | [chrisg4919](https://sketchfab.com/chrisg4919) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Seoul City \| Gameready \| Render \| Blender \| PBR](https://sketchfab.com/3d-models/seoul-city-gameready-render-blender-pbr-437c621c016c4f15a68b106ba2c4db87) | [abhayexe](https://sketchfab.com/abhayexe) | [Sketchfab Standard](https://sketchfab.com/licenses) |
 
 ## How to run
 
