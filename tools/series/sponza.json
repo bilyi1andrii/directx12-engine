@@ -21,6 +21,7 @@
       "name": "miniengine-matched",
       "engine": "miniengine",
       "exe": "${MINIENGINE}/Build/x64/Release/Output/ModelViewer/ModelViewer.exe",
+      "capture_exe": "${MINIENGINE}/Build/x64/Profile/Output/ModelViewer/ModelViewer.exe",
       "cwd": "${MINIENGINE}/ModelViewer",
       "texture_dds": "${MINIENGINE}/ModelViewer/Sponza/PBR",
       "args": ["-vendor", "nvidia", "-matched", "1", "-camera", "7.987,6.515,-0.387,-3,0,0", "-borderless", "1"]
@@ -29,6 +30,7 @@
       "name": "miniengine-default",
       "engine": "miniengine",
       "exe": "${MINIENGINE}/Build/x64/Release/Output/ModelViewer/ModelViewer.exe",
+      "capture_exe": "${MINIENGINE}/Build/x64/Profile/Output/ModelViewer/ModelViewer.exe",
       "cwd": "${MINIENGINE}/ModelViewer",
       "texture_dds": "${MINIENGINE}/ModelViewer/Sponza/PBR",
       "args": ["-vendor", "nvidia", "-camera", "7.987,6.515,-0.387,-3,0,0", "-borderless", "1"]
