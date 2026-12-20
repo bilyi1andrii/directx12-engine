@@ -14,7 +14,7 @@ BLUE, ORANGE, AQUA, YELLOW = "#257de0", "#f47230", "#00b894", "#f2a600"
 SPONZA_ENGINES = {"dx12": ("Ours (D3D12)", BLUE), "miniengine-matched": ("MiniEngine, matched", AQUA),
                   "miniengine-default": ("MiniEngine, default", YELLOW)}
 GRID_ENGINES = {"dx11": ("D3D11 (DX11 engine)", ORANGE), "dx12": ("D3D12 (ours)", BLUE)}
-SUBTITLE = "Median time per frame in milliseconds. Shorter bars are faster."
+SUBTITLE = "Median time per frame in milliseconds."
 FIGURE_SIZE = (11, 5)
 DPI = 200
 
