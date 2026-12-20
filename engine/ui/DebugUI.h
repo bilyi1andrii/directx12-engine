@@ -110,6 +110,7 @@ namespace ui {
         bool m_gizmoHovered = false;
         bool m_gizmoHoveredLastFrame = false; // camera updates before gizmo draws
 
+        bool m_visible = true;
         bool m_showRenderer = true;
         bool m_showInspector = true;
         bool m_showEnvironment = true;

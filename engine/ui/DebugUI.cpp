@@ -68,6 +68,7 @@ namespace ui {
                 Control{"Draw path", "I"},
                 Control{"VSync", "V"},
                 Control{"Fullscreen", "F11 or Alt+Enter"},
+                Control{"Hide the UI", "Tab"},
                 Control{"Quit", "Esc"},
                 Control{"Load a file", "Drop a model, an image or a sky folder on the window"},
             };
@@ -129,6 +130,9 @@ namespace ui {
         m_gizmoHoveredLastFrame = m_gizmoHovered;
         m_gizmoHovered = false;
         m_menuBarHeight = 0.0f;
+        if (!ImGui::GetIO().WantCaptureKeyboard && ImGui::IsKeyPressed(ImGuiKey_Tab, false)) {
+            m_visible = !m_visible;
+        }
     }
 
     bool DebugUI::WantsMouse() const {
@@ -147,6 +151,9 @@ namespace ui {
                                  DirectX::XMFLOAT4X4 &world) {
         using namespace DirectX;
 
+        if (!m_visible) {
+            return false;
+        }
         const XMVECTOR clip = XMVector4Transform(XMVectorSet(world._41, world._42, world._43, 1.0f),
                                                  XMLoadFloat4x4(&view) * XMLoadFloat4x4(&projection));
         constexpr float kMinDistance = 0.001f;
@@ -174,7 +181,7 @@ namespace ui {
     }
 
     void DebugUI::ShowMenuBar(const FrameStats &stats, bool selectionMovable) {
-        if (!ImGui::BeginMainMenuBar()) {
+        if (!m_visible || !ImGui::BeginMainMenuBar()) {
             return;
         }
         m_menuBarHeight = ImGui::GetWindowHeight();
@@ -183,6 +190,10 @@ namespace ui {
             ImGui::MenuItem("Inspector", nullptr, &m_showInspector);
             ImGui::MenuItem("Environment", nullptr, &m_showEnvironment);
             ImGui::MenuItem("Status bar", nullptr, &m_showStatusBar);
+            ImGui::Separator();
+            if (ImGui::MenuItem("Hide UI", "Tab")) {
+                m_visible = false;
+            }
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Help")) {
@@ -248,7 +259,7 @@ namespace ui {
     }
 
     void DebugUI::ShowStatusBar(const FrameStats &stats) {
-        if (!m_showStatusBar) {
+        if (!m_visible || !m_showStatusBar) {
             return;
         }
         const ImVec2 displaySize = ImGui::GetIO().DisplaySize;
@@ -279,7 +290,7 @@ namespace ui {
     }
 
     void DebugUI::ShowRendererPanel(const FrameStats &stats, render::RendererSettings &settings) {
-        if (!m_showRenderer) {
+        if (!m_visible || !m_showRenderer) {
             return;
         }
         const PanelRect column = LeftColumn();
@@ -354,7 +365,7 @@ namespace ui {
 
     InspectorResult DebugUI::ShowInspector(Selection *selection) {
         InspectorResult result;
-        if (!m_showInspector) {
+        if (!m_visible || !m_showInspector) {
             return result;
         }
         const PanelRect column = RightColumn();
@@ -416,7 +427,7 @@ namespace ui {
     }
 
     void DebugUI::ShowEnvironmentPanel(render::LightEnvironment &environment) {
-        if (!m_showEnvironment) {
+        if (!m_visible || !m_showEnvironment) {
             return;
         }
         const PanelRect column = RightColumn();
